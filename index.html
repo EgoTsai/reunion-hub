@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229o" />
+  <link rel="stylesheet" href="style.css?v=20261229p" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -169,10 +169,13 @@
             </div>
           </div>
 
-          <!-- 已上線簽到名冊條 -->
+          <!-- 已上線簽到名冊條＋最新3位問候語 -->
           <div class="signed-in-strip">
-            <span class="signed-in-label">✨ 已歸隊同學：</span>
-            <div id="signed-in-pills" class="signed-in-pills"></div>
+            <div class="signed-in-row">
+              <span class="signed-in-label">✨ 已歸隊同學：</span>
+              <div id="signed-in-pills" class="signed-in-pills"></div>
+            </div>
+            <div id="signed-in-greetings" class="signed-in-greetings hidden"></div>
           </div>
         </div>
 
@@ -436,8 +439,8 @@
         </div>
 
         <div class="form-group">
-          <label for="ci-note">給老同學的問候／近況／攜伴與飲食備註</label>
-          <textarea id="ci-note" rows="3" placeholder="好久不見大家！目前住〇〇、預計攜伴 1 位、吃素/不挑食..."></textarea>
+          <label for="ci-note">給老同學的問候語（最新 3 位會顯示在首頁喔！）</label>
+          <textarea id="ci-note" rows="3" placeholder="好久不見大家！目前住〇〇、預計攜伴 1 位..."></textarea>
         </div>
 
         <div class="modal-footer">
@@ -796,7 +799,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229o"></script>
-  <script src="app.js?v=20261229o"></script>
+  <script src="config.js?v=20261229p"></script>
+  <script src="app.js?v=20261229p"></script>
 </body>
 </html>

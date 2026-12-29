@@ -78,6 +78,14 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
+  function parseTimestamp(str) {
+    const s = String(str || '').trim();
+    if (!s) return 0;
+    const norm = s.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/, '$1T$2:00');
+    const t = Date.parse(norm);
+    return isNaN(t) ? 0 : t;
+  }
+
   function formatDisplayDate(str) {
     const s = String(str || '').trim();
     if (!s) return '';
@@ -558,8 +566,10 @@
     setText('#kpi-searching', String(searching));
     setText('#kpi-pending', String(pending));
 
-    // Signed-in classmates strip
-    const signedList = cm.filter((c) => c.status === '已確認出席' || c.status === '已聯繫');
+    // Signed-in classmates strip + latest 3 greetings
+    const signedList = cm
+      .filter((c) => c.status === '已確認出席' || c.status === '已聯繫')
+      .sort((a, b) => parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt));
     const pillsEl = $('#signed-in-pills');
     if (!signedList.length) {
       pillsEl.innerHTML = `<span class="muted-text">尚無人簽到</span>`;
@@ -568,6 +578,31 @@
         const icon = c.status === '已確認出席' ? '🎉' : '✅';
         return `<span class="signed-pill">${icon} ${esc(c.name)}</span>`;
       }).join('');
+    }
+
+    const greetingsEl = $('#signed-in-greetings');
+    if (greetingsEl) {
+      const latestGreetings = signedList
+        .filter((c) => String(c.note || '').trim().length > 0)
+        .slice(0, 3);
+      if (!latestGreetings.length) {
+        greetingsEl.classList.add('hidden');
+        greetingsEl.innerHTML = '';
+      } else {
+        greetingsEl.classList.remove('hidden');
+        greetingsEl.innerHTML = latestGreetings.map((c) => {
+          const icon = c.status === '已確認出席' ? '🎉' : '✅';
+          const dt = formatDisplayDate(c.updatedAt);
+          return `
+            <div class="greeting-card">
+              <div class="greeting-head">
+                <strong>${icon} ${esc(c.name)}</strong>
+                ${dt ? `<span class="greeting-date">${esc(dt)}</span>` : ''}
+              </div>
+              <p class="greeting-text">「${esc(c.note)}」</p>
+            </div>`;
+        }).join('');
+      }
     }
 
     // Top date
