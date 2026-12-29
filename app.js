@@ -38,6 +38,7 @@
     apiUrl: '',
     passcode: '',
     nickname: '',
+    supportsPostRead: true,
     data: null,
     activeTab: 'overview',
     navHistory: [],
@@ -86,9 +87,32 @@
   function safeUrl(url) {
     const u = String(url || '').trim();
     if (!u) return '';
-    if (/^https?:\/\//i.test(u)) return u;
+    try {
+      const parsed = new URL(u);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    } catch (_) {}
     return '';
   }
+
+  function isTrustedImageUrl(url) {
+    const u = safeUrl(url);
+    if (!u) return false;
+    try {
+      const parsed = new URL(u);
+      if (parsed.protocol !== 'https:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return (
+        host === 'lh3.googleusercontent.com' ||
+        host === 'lh5.googleusercontent.com' ||
+        host === 'maps.gstatic.com' ||
+        host === 'streetviewpixels-pa.googleapis.com'
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  const BLOCKED_UPLOAD_EXT_RE = /\.(exe|bat|cmd|com|msi|scr|pif|ps1|vbs|vbe|js|jse|wsf|wsh|hta|url|lnk|reg|dll|sh|html?|svg|php|jsp|asp)$/i;
 
   function formatNow() {
     const d = new Date();
@@ -180,7 +204,7 @@
     if (!me || !state.data) return false;
     const rawAdmins = String((state.data.settings || {})['總召集人'] || '');
     const admins = rawAdmins.split(/[,，、/]+/).map(normalizeName).filter(Boolean);
-    return admins.some((a) => a === me || (me.length >= 2 && a.includes(me)) || (a.length >= 2 && me.includes(a)));
+    return admins.some((a) => a === me);
   }
 
   function canEditClassmate(c) {
@@ -189,7 +213,7 @@
     const me = normalizeName(state.nickname);
     if (!me) return false;
     const target = normalizeName(c.name);
-    return Boolean(target && (target === me || (me.length >= 2 && target.includes(me)) || (target.length >= 2 && me.includes(target))));
+    return Boolean(target && target === me);
   }
 
   function canDeleteMemory(m) {
@@ -198,7 +222,7 @@
     if (!me) return false;
     if (isAdminUser()) return true;
     const up = normalizeName(m.uploader);
-    return Boolean(up && (up === me || (me.length >= 2 && up.includes(me)) || (up.length >= 2 && me.includes(up))));
+    return Boolean(up && up === me);
   }
 
   function getDistinctMemoryStory(m) {
@@ -323,12 +347,19 @@
   }
 
   function parseHashApiUrl() {
+    // 若已於 config.js 鎖定官方後端網址，拒絕外部 #api= 覆寫以防釣魚偷取通關密語
+    if (CFG.DEFAULT_API_URL) {
+      if (window.location.hash && window.location.hash.includes('api=')) {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
+      }
+      return '';
+    }
     const hash = window.location.hash || '';
     const m = hash.match(/api=([^&]+)/);
     if (m && m[1]) {
       try {
         const decoded = decodeURIComponent(m[1]).trim();
-        if (/^https:\/\/script\.google\.com\//i.test(decoded)) {
+        if (/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/i.test(decoded)) {
           return decoded;
         }
       } catch (_) {}
@@ -446,6 +477,21 @@
     return json;
   }
 
+  async function apiRead(action, extraParams = {}) {
+    if (state.supportsPostRead) {
+      try {
+        return await apiPost(action, extraParams);
+      } catch (err) {
+        if (/不支援的操作/.test(String(err && err.message ? err.message : ''))) {
+          state.supportsPostRead = false;
+        } else {
+          throw err;
+        }
+      }
+    }
+    return apiGet(action, extraParams);
+  }
+
   async function syncAll(silent = false) {
     if (state.mode === 'demo') {
       state.data = createDemoData();
@@ -458,7 +504,7 @@
     const btn = $('#btn-refresh');
     if (btn) btn.disabled = true;
     try {
-      const data = await apiGet('all');
+      const data = await apiRead('all');
       state.data = data;
       renderAll();
       if (!silent) toast('✅ 已同步最新 Google 雲端資料', 'success');
@@ -485,7 +531,7 @@
     if (state.photoLoading.has(fileId)) return '';
     state.photoLoading.add(fileId);
     try {
-      const res = await apiGet('photo', { id: fileId });
+      const res = await apiRead('photo', { id: fileId });
       if (res.dataUrl) {
         state.photoCache.set(fileId, res.dataUrl);
         $$(`img[data-photo-id="${CSS.escape(fileId)}"]`).forEach((img) => {
@@ -797,7 +843,7 @@
         return false;
       }
       if (q) {
-        const hay = `${c.id} ${c.name} ${c.phone8} ${c.phone7} ${c.address} ${c.contact} ${c.owner} ${c.note}`.toLowerCase();
+        const hay = `${c.id} ${c.name} ${c.phone8} ${c.contact} ${c.owner} ${c.note}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -945,7 +991,7 @@
     if (/^drive:/i.test(rawPhoto)) {
       return { driveFileId: rawPhoto.replace(/^drive:/i, '').trim(), directUrl: '' };
     }
-    if (/^https?:\/\//i.test(rawPhoto)) {
+    if (isTrustedImageUrl(rawPhoto)) {
       return { driveFileId: '', directUrl: rawPhoto };
     }
     const files = (state.data && state.data.files) || [];
@@ -986,13 +1032,13 @@
         const cached = state.photoCache.get(photoInfo.driveFileId) || '';
         if (!cached) driveIdsToLoad.push(photoInfo.driveFileId);
         middleVisualHtml = `
-          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener" title="點擊開啟 Google Maps 詳情">
+          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener noreferrer" title="點擊開啟 Google Maps 詳情">
             <img data-photo-id="${esc(photoInfo.driveFileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(r.name)}" />
             <div class="photo-placeholder ${cached ? 'hidden' : ''}">🍽️<span>載入餐廳照片...</span></div>
           </a>`;
       } else if (photoInfo.directUrl) {
         middleVisualHtml = `
-          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener" title="點擊開啟 Google Maps 詳情">
+          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener noreferrer" title="點擊開啟 Google Maps 詳情">
             <img src="${esc(photoInfo.directUrl)}" referrerpolicy="no-referrer" alt="${esc(r.name)}" loading="lazy" />
           </a>`;
       } else if (embedQuery) {
@@ -1024,7 +1070,7 @@
           ${r.reason ? `<p class="rest-reason">📝 ${esc(r.reason)} — <strong>${esc(r.recommender || '同學')}</strong></p>` : `<p class="muted-text" style="margin:0;">推薦人：${esc(r.recommender || '同學')}</p>`}
           <div class="rest-foot">
             <div>
-              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">🗺️ Google Maps 詳情 ↗</a>` : ''}
+              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline">🗺️ Google Maps 詳情 ↗</a>` : ''}
             </div>
             <button class="btn btn-sm ${votedByMe ? 'btn-secondary' : 'btn-primary'}" data-vote-rest="${esc(r.id)}">
               ${votedByMe ? '✓ 已投這家（取消）' : '👍 投這家一票'}
@@ -1260,9 +1306,21 @@
   }
 
   function leaveApp() {
-    try { localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '0'); } catch (_) {}
+    try {
+      localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '0');
+      localStorage.removeItem(STORAGE_KEYS.PASSCODE);
+      sessionStorage.removeItem(STORAGE_KEYS.PASSCODE);
+    } catch (_) {}
+    state.passcode = '';
+    state.data = null;
+    state.photoCache.clear();
     state.navHistory = [];
     state.openModals = [];
+    const passInput = $('#login-passcode');
+    if (passInput) {
+      passInput.value = '';
+      passInput.type = 'password';
+    }
     $('#app-shell').classList.add('hidden');
     $('#auth-screen').classList.remove('hidden');
   }
@@ -1276,17 +1334,18 @@
     applyTheme(savedTheme);
 
     const hashApi = parseHashApiUrl();
-    const resolvedApi = hashApi || CFG.DEFAULT_API_URL || localStorage.getItem(STORAGE_KEYS.API_URL) || '';
+    const resolvedApi = CFG.DEFAULT_API_URL || hashApi || localStorage.getItem(STORAGE_KEYS.API_URL) || '';
     const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME) || '';
-    const savedPass = localStorage.getItem(STORAGE_KEYS.PASSCODE) || '';
+    const savedPass = sessionStorage.getItem(STORAGE_KEYS.PASSCODE) || localStorage.getItem(STORAGE_KEYS.PASSCODE) || '';
 
-    if (hashApi) {
+    if (hashApi && !CFG.DEFAULT_API_URL) {
       localStorage.setItem(STORAGE_KEYS.API_URL, hashApi);
     }
 
     state.apiUrl = resolvedApi;
     $('#login-nickname').value = savedNick;
-    $('#login-passcode').value = savedPass;
+    // 不將通關密語預填到可見輸入框，防止共用電腦透過顯示明碼按鈕外洩
+    $('#login-passcode').value = '';
 
     const togglePassBtn = $('#btn-toggle-passcode');
     if (togglePassBtn) {
@@ -1358,6 +1417,12 @@
           enterApp('live');
         })
         .catch(() => {
+          try {
+            localStorage.removeItem(STORAGE_KEYS.PASSCODE);
+            sessionStorage.removeItem(STORAGE_KEYS.PASSCODE);
+            localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '0');
+          } catch (_) {}
+          state.passcode = '';
           btn.disabled = false;
           btn.textContent = '🔓 進入協作基地';
         });
@@ -1485,11 +1550,20 @@
       docForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const file = $('#doc-file').files && $('#doc-file').files[0];
-        const link = ($('#doc-link').value || '').trim();
+        const rawLink = ($('#doc-link').value || '').trim();
+        const link = rawLink ? safeUrl(rawLink) : '';
         const note = ($('#doc-note').value || '').trim();
 
-        if (!file && !link) {
+        if (!file && !rawLink) {
           toast('請選擇檔案，或貼上 Google Doc／雲端連結！', 'error');
+          return;
+        }
+        if (rawLink && !link) {
+          toast('連結格式無效，請貼上以 https:// 開頭的網址！', 'error');
+          return;
+        }
+        if (file && BLOCKED_UPLOAD_EXT_RE.test(file.name || '')) {
+          toast('基於資安防護，不允許上傳執行檔、腳本或網頁檔（請改傳 PDF／圖片／Office 文件）。', 'error');
           return;
         }
         if (file && file.size > (CFG.MAX_DOC_MB || 8) * 1024 * 1024) {
@@ -1517,12 +1591,12 @@
               uploader: uploaderName
             };
           } else {
-            const safeLabel = (note || 'Google文件連結').replace(/[\\/:*?"<>|]/g, '_');
-            const shortcutBody = `[InternetShortcut]\r\nURL=${link}\r\n; 說明：${note || '同學分享連結'}\r\n; 上傳者：${uploaderName}\r\n`;
+            const safeLabel = (note || 'Google文件連結').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
+            const noteBody = `標題：${note || '同學分享連結'}\n網址：${link}\n上傳者：${uploaderName}\n時間：${formatNow()}\n`;
             payload = {
-              fileName: `${safeLabel}.url`,
+              fileName: `${safeLabel}.txt`,
               mimeType: 'text/plain',
-              base64Data: textToBase64Utf8(shortcutBody),
+              base64Data: textToBase64Utf8(noteBody),
               category: '線上文件連結',
               description: [note, link].filter(Boolean).join('｜'),
               externalUrl: link,

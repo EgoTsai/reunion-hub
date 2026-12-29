@@ -18,8 +18,22 @@ const CONFIG = {
   UPLOAD_FOLDER_ID: 'YOUR_UPLOAD_FOLDER_ID',
   // 3. 「時光回憶錄照片」Google Drive 資料夾 ID
   MEMORY_FOLDER_ID: 'YOUR_MEMORY_FOLDER_ID',
-  // 4. 籌備小隊共用通關密語（請自行修改成只有同學知道的密碼，例如國小縮寫+畢業年）
-  PASSCODE: 'xinban2027'
+  // 4. 籌備小隊共用通關密語：建議設於 Apps Script「專案設定 → 指令碼屬性（PASSCODE）」，切勿把真實密語推上公開 GitHub！
+  PASSCODE: 'CHANGE_ME_SET_IN_SCRIPT_PROPERTIES'
+};
+
+const SECURITY = {
+  MAX_AUTH_FAILS: 10,
+  AUTH_LOCK_SEC: 300,
+  MAX_PHOTO_BYTES: 5 * 1024 * 1024,
+  MAX_FILE_BYTES: 10 * 1024 * 1024,
+  ALLOWED_IMAGE_MIMES: {
+    'image/jpeg': true,
+    'image/png': true,
+    'image/webp': true,
+    'image/gif': true
+  },
+  BLOCKED_FILE_EXT_RE: /\.(exe|bat|cmd|com|msi|scr|pif|ps1|vbs|vbe|js|jse|wsf|wsh|hta|url|lnk|reg|dll|sh|html?|svg|php|jsp|asp)$/i
 };
 
 const SHEETS = {
@@ -38,8 +52,99 @@ function jsonResponse(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function verifyPasscode(token) {
-  return String(token || '').trim() === String(CONFIG.PASSCODE).trim();
+function constantTimeEqual(a, b) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  const len = Math.max(s1.length, s2.length);
+  let diff = s1.length ^ s2.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (s1.charCodeAt(i) || 0) ^ (s2.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+function getExpectedPasscode() {
+  const prop = PropertiesService.getScriptProperties().getProperty('PASSCODE');
+  const val = String(prop || CONFIG.PASSCODE || '').trim();
+  if (!val || val === 'CHANGE_ME_SET_IN_SCRIPT_PROPERTIES') return '';
+  return val;
+}
+
+function verifyPasscodeWithRateLimit(token) {
+  const cache = CacheService.getScriptCache();
+  const lockUntil = Number(cache.get('reunion_auth_lock_until') || '0');
+  if (lockUntil && Date.now() < lockUntil) {
+    return { ok: false, locked: true, error: '通關密語嘗試錯誤次數過多，請 5 分鐘後再試。' };
+  }
+  const expected = getExpectedPasscode();
+  if (!expected) {
+    return { ok: false, error: '後端尚未設定通關密語（請於 Apps Script 指令碼屬性設定 PASSCODE）。' };
+  }
+  const candidate = String(token || '').trim();
+  if (constantTimeEqual(candidate, expected)) {
+    cache.remove('reunion_auth_fails');
+    return { ok: true };
+  }
+  const fails = (Number(cache.get('reunion_auth_fails') || '0') || 0) + 1;
+  cache.put('reunion_auth_fails', String(fails), SECURITY.AUTH_LOCK_SEC);
+  if (fails >= SECURITY.MAX_AUTH_FAILS) {
+    cache.put('reunion_auth_lock_until', String(Date.now() + SECURITY.AUTH_LOCK_SEC * 1000), SECURITY.AUTH_LOCK_SEC);
+    return { ok: false, locked: true, error: '通關密語錯誤次數過多，系統已暫時鎖定 5 分鐘。' };
+  }
+  return { ok: false, error: '通關密語不正確，請重新輸入。' };
+}
+
+/**
+ * 防止 Google Sheets 公式注入（Formula Injection，如 =IMPORTDATA / =HYPERLINK 外洩整張表）
+ */
+function sanitizeSheetCell(val, maxLen) {
+  let s = String(val == null ? '' : val).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+  if (maxLen && s.length > maxLen) s = s.slice(0, maxLen);
+  if (!s) return '';
+  if (s.charAt(0) === "'") {
+    const rest = s.slice(1);
+    if (/^0\d{7,10}$/.test(rest)) return s; // 保留台灣 0 開頭電話的單引號前綴
+    return "'" + rest;
+  }
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return "'" + s;
+  }
+  return s;
+}
+
+function sanitizeSafeHttpsUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^https:\/\/[^\s"'<>]+$/i.test(s)) return '';
+  return s.slice(0, 1000);
+}
+
+function isAllowedGoogleMapsUrl(urlStr) {
+  const s = String(urlStr || '').trim();
+  if (!/^https:\/\//i.test(s)) return false;
+  const m = s.match(/^https:\/\/([^/?#:]+)(\/[^?#]*)?/i);
+  if (!m) return false;
+  const host = m[1].toLowerCase();
+  const path = (m[2] || '/').toLowerCase();
+  if (host === 'maps.google.com' || host === 'maps.app.goo.gl') return true;
+  if ((host === 'www.google.com' || host === 'google.com' || host === 'www.google.com.tw') && path.indexOf('/maps') === 0) return true;
+  if (host === 'goo.gl' && path.indexOf('/maps') === 0) return true;
+  if (host === 'g.co' && path.indexOf('/kgs/') === 0) return true;
+  return false;
+}
+
+function isAllowedGooglePhotoUrl(urlStr) {
+  const s = String(urlStr || '').trim();
+  if (!/^https:\/\//i.test(s)) return false;
+  const m = s.match(/^https:\/\/([^/?#:]+)/i);
+  if (!m) return false;
+  const host = m[1].toLowerCase();
+  return (
+    host === 'lh3.googleusercontent.com' ||
+    host === 'lh5.googleusercontent.com' ||
+    host === 'maps.gstatic.com' ||
+    host === 'streetviewpixels-pa.googleapis.com'
+  );
 }
 
 function getSpreadsheet() {
@@ -98,8 +203,9 @@ function doGet(e) {
       return jsonResponse({ ok: true, service: 'reunion-hub', requiresPasscode: true });
     }
 
-    if (!verifyPasscode(params.token)) {
-      return jsonResponse({ ok: false, error: '通關密語不正確，請重新輸入。', code: 'UNAUTHORIZED' });
+    const auth = verifyPasscodeWithRateLimit(params.token);
+    if (!auth.ok) {
+      return jsonResponse({ ok: false, error: auth.error, code: auth.locked ? 'RATE_LIMITED' : 'UNAUTHORIZED' });
     }
 
     if (action === 'all') {
@@ -112,26 +218,37 @@ function doGet(e) {
 
     return jsonResponse({ ok: false, error: '未知的查詢指令：' + action });
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });
+    return jsonResponse({ ok: false, error: '伺服器處理失敗，請稍後再試。' });
   }
 }
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
+  let lockAcquired = false;
   try {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
 
-    if (!verifyPasscode(body.token)) {
-      return jsonResponse({ ok: false, error: '通關密語不正確，無法寫入資料。', code: 'UNAUTHORIZED' });
+    const auth = verifyPasscodeWithRateLimit(body.token);
+    if (!auth.ok) {
+      return jsonResponse({ ok: false, error: auth.error, code: auth.locked ? 'RATE_LIMITED' : 'UNAUTHORIZED' });
     }
 
     const action = body.action || '';
     const payload = body.payload || {};
 
+    // 唯讀查詢支援 POST（避免通關密語暴露於 URL Query String）
+    if (action === 'all') {
+      return jsonResponse(getAllData());
+    }
+    if (action === 'photo') {
+      return jsonResponse(getAuthorizedPhoto(payload.id));
+    }
+
     if (!lock.tryLock(15000)) {
       return jsonResponse({ ok: false, error: '目前有其他同學同時編輯中，請稍候 2 秒再試。' });
     }
+    lockAcquired = true;
 
     let result;
     switch (action) {
@@ -179,9 +296,11 @@ function doPost(e) {
 
     return jsonResponse(result);
   } catch (err) {
-    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });
+    return jsonResponse({ ok: false, error: '伺服器寫入失敗，請稍後再試。' });
   } finally {
-    try { lock.releaseLock(); } catch (_) {}
+    if (lockAcquired) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
 }
 
@@ -199,14 +318,12 @@ function getAllData() {
     });
   }
 
-  // 2. Classmates
+  // 2. Classmates（最小權限揭露：不回傳住址與舊 7 碼市話，僅保留在召集人私密試算表內）
   const classmates = readTable(ss.getSheetByName(SHEETS.CLASSMATES), function(r) {
     return {
       id: String(r[0] || '').trim(),
       name: String(r[1] || '').trim(),
       phone8: String(r[2] || '').trim(),
-      phone7: String(r[3] || '').trim(),
-      address: String(r[4] || '').trim(),
       status: String(r[5] || '未聯繫').trim() || '未聯繫',
       contact: String(r[6] || '').trim(),
       owner: String(r[7] || '').trim(),
@@ -356,16 +473,10 @@ function isActorAllowedGs(ss, actorRaw, ownerRaw) {
   const actor = normalizeNameGs(actorRaw);
   if (!actor) return false;
   const admins = getAdminListGs(ss);
-  const isAdmin = admins.some(function(a) {
-    return a === actor || (actor.length >= 2 && a.indexOf(actor) >= 0) || (a.length >= 2 && actor.indexOf(a) >= 0);
-  });
+  const isAdmin = admins.some(function(a) { return a === actor; });
   if (isAdmin) return true;
   const owner = normalizeNameGs(ownerRaw);
-  return Boolean(owner && (
-    owner === actor ||
-    (actor.length >= 2 && owner.indexOf(actor) >= 0) ||
-    (owner.length >= 2 && actor.indexOf(owner) >= 0)
-  ));
+  return Boolean(owner && owner === actor);
 }
 
 function updateClassmate(p) {
@@ -381,15 +492,15 @@ function updateClassmate(p) {
   }
   const updated = [
     cur[0],
-    p.name !== undefined ? String(p.name).trim() : cur[1],
-    p.phone8 !== undefined ? String(p.phone8).trim() : cur[2],
-    p.phone7 !== undefined ? String(p.phone7).trim() : cur[3],
-    p.address !== undefined ? String(p.address).trim() : cur[4],
-    p.status !== undefined ? String(p.status).trim() : cur[5],
-    p.contact !== undefined ? String(p.contact).trim() : cur[6],
-    p.owner !== undefined ? String(p.owner).trim() : cur[7],
-    String(p.updatedBy || '同學').trim(),
-    p.note !== undefined ? String(p.note).trim() : cur[9],
+    p.name !== undefined ? sanitizeSheetCell(p.name, 40) : cur[1],
+    p.phone8 !== undefined ? sanitizeSheetCell(p.phone8, 25) : cur[2],
+    cur[3], // phone7 僅由召集人於後台維護
+    cur[4], // address 僅由召集人於後台維護
+    p.status !== undefined ? sanitizeSheetCell(p.status, 20) : cur[5],
+    p.contact !== undefined ? sanitizeSheetCell(p.contact, 80) : cur[6],
+    p.owner !== undefined ? sanitizeSheetCell(p.owner, 120) : cur[7],
+    sanitizeSheetCell(p.updatedBy || '同學', 40),
+    p.note !== undefined ? sanitizeSheetCell(p.note, 500) : cur[9],
     formatNow()
   ];
   sheet.getRange(row, 1, 1, 11).setValues([updated]);
@@ -397,50 +508,60 @@ function updateClassmate(p) {
 }
 
 function addClassmate(p) {
+  const name = sanitizeSheetCell(p.name, 40);
+  if (!name) return { ok: false, error: '請輸入姓名。' };
   const sheet = getSpreadsheet().getSheetByName(SHEETS.CLASSMATES);
   const id = nextCode(sheet, 'C');
   const now = formatNow();
   sheet.appendRow([
     id,
-    String(p.name || '').trim(),
-    String(p.phone8 || '').trim(),
-    String(p.phone7 || '').trim(),
-    String(p.address || '').trim(),
-    String(p.status || '未聯繫').trim(),
-    String(p.contact || '').trim(),
-    String(p.owner || '').trim(),
-    String(p.updatedBy || '同學').trim(),
-    String(p.note || '').trim(),
+    name,
+    sanitizeSheetCell(p.phone8, 25),
+    '',
+    '',
+    sanitizeSheetCell(p.status || '已確認出席', 20),
+    sanitizeSheetCell(p.contact, 80),
+    sanitizeSheetCell(p.owner, 120),
+    sanitizeSheetCell(p.updatedBy || name, 40),
+    sanitizeSheetCell(p.note, 500),
     now
   ]);
   return { ok: true, id: id, updatedAt: now };
 }
 
 function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
-  let name = String(fallbackName || '').trim();
-  let area = String(fallbackArea || '').trim();
+  let name = sanitizeSheetCell(fallbackName, 80);
+  let area = sanitizeSheetCell(fallbackArea, 120);
   let cuisine = '';
   let highlights = '';
   let photo = '';
-  let finalUrl = String(rawUrl || '').trim();
+  let finalUrl = sanitizeSafeHttpsUrl(rawUrl);
 
-  if (!finalUrl || !/^https?:\/\//i.test(finalUrl)) {
-    return { name: name || '推薦餐廳', area: area, cuisine: cuisine, highlights: highlights, photo: photo, url: finalUrl };
+  // SSRF 防護：只允許對官方 Google Maps 網域發起請求，其餘外部網址絕不抓取
+  if (!finalUrl || !isAllowedGoogleMapsUrl(finalUrl)) {
+    return {
+      name: name || '推薦餐廳',
+      area: area,
+      cuisine: cuisine,
+      highlights: highlights,
+      photo: photo,
+      url: finalUrl
+    };
   }
 
   try {
-    // 1. 展開 Google Maps 短網址（maps.app.goo.gl / goo.gl/maps，最多追蹤 3 次跳轉）
+    // 1. 展開 Google Maps 短網址（每跳轉一次都重新驗證目標網域，嚴防 Open Redirect SSRF）
     for (let hop = 0; hop < 3; hop++) {
-      if (!/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\//i.test(finalUrl)) break;
+      if (!/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs\//i.test(finalUrl)) break;
       const r0 = UrlFetchApp.fetch(finalUrl, {
         followRedirects: false,
         muteHttpExceptions: true,
         headers: { 'Accept-Language': 'zh-TW,zh;q=0.9' }
       });
       const hdrs = r0.getHeaders() || {};
-      const loc = hdrs['Location'] || hdrs['location'];
-      if (!loc) break;
-      finalUrl = String(loc).trim();
+      const loc = String(hdrs['Location'] || hdrs['location'] || '').trim();
+      if (!loc || !isAllowedGoogleMapsUrl(loc)) break;
+      finalUrl = loc;
     }
 
     // 2. 從展開後的 /maps/place/<名稱>/ 或 ?q=<名稱> 擷取精確店名
@@ -448,7 +569,7 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
     if (pm && pm[1]) {
       const decoded = decodeURIComponent(pm[1].replace(/\+/g, ' ')).trim();
       if (decoded && !/^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(decoded) && (!name || name === 'Google Maps 推薦餐廳')) {
-        name = decoded;
+        name = sanitizeSheetCell(decoded, 80);
       }
     }
 
@@ -459,44 +580,47 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
         try {
           const geo = Maps.newGeocoder().setLanguage('zh-TW').reverseGeocode(parseFloat(pinMatch[1]), parseFloat(pinMatch[2]));
           if (geo && geo.status === 'OK' && geo.results && geo.results.length > 0) {
-            area = String(geo.results[0].formatted_address || '').replace(/^台灣/, '').trim();
+            area = sanitizeSheetCell(String(geo.results[0].formatted_address || '').replace(/^台灣/, ''), 120);
           }
         } catch (_) {}
       }
     }
 
-    // 4. 額外嘗試讀取 og:title / og:description / og:image（餐廳實景圖）
-    try {
-      const resp = UrlFetchApp.fetch(finalUrl, {
-        followRedirects: true,
-        muteHttpExceptions: true,
-        headers: {
-          'User-Agent': 'facebookexternalhit/1.1',
-          'Accept-Language': 'zh-TW,zh;q=0.9'
-        }
-      });
-      const html = resp.getContentText('UTF-8') || '';
-      const ogTitle = (html.match(/<meta[^>]+(?:property|itemprop)="og:title"[^>]+content="([^"]+)"/i) ||
-                       html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
-      const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
-                      html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
-      const ogImg = (html.match(/<meta[^>]+(?:property|itemprop)="og:image"[^>]+content="([^"]+)"/i) ||
-                     html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:image"/i) || [])[1] || '';
+    // 4. 僅對已驗證的 Google Maps 頁面讀取 og:title / og:description / og:image（且禁止自動重導向至非 Google 網域）
+    if (isAllowedGoogleMapsUrl(finalUrl)) {
+      try {
+        const resp = UrlFetchApp.fetch(finalUrl, {
+          followRedirects: false,
+          muteHttpExceptions: true,
+          headers: {
+            'User-Agent': 'facebookexternalhit/1.1',
+            'Accept-Language': 'zh-TW,zh;q=0.9'
+          }
+        });
+        const html = (resp.getContentText('UTF-8') || '').slice(0, 120000);
+        const ogTitle = (html.match(/<meta[^>]+(?:property|itemprop)="og:title"[^>]+content="([^"]+)"/i) ||
+                         html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
+        const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
+                        html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
+        const ogImg = (html.match(/<meta[^>]+(?:property|itemprop)="og:image"[^>]+content="([^"]+)"/i) ||
+                       html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:image"/i) || [])[1] || '';
 
-      if (ogTitle && ogTitle !== 'Google Maps' && ogTitle !== 'Google 地圖') {
-        const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
-        const parts = cleanTitle.split(/\s*[·・]\s*/);
-        if (parts[0] && (!name || name === 'Google Maps 推薦餐廳')) name = parts[0].trim();
-        if (parts.length > 1 && !area) area = parts.slice(1).join(' ').trim();
-      }
-      if (ogDesc && !/Find local businesses|尋找本地商家/i.test(ogDesc)) {
-        cuisine = ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
-        if (/自助餐|buffet|吃到飽/i.test(cuisine)) highlights = '吃到飽';
-      }
-      if (ogImg && !/staticmap/i.test(ogImg)) {
-        photo = ogImg.replace(/&amp;/g, '&').trim();
-      }
-    } catch (_) {}
+        if (ogTitle && ogTitle !== 'Google Maps' && ogTitle !== 'Google 地圖') {
+          const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+          const parts = cleanTitle.split(/\s*[·・]\s*/);
+          if (parts[0] && (!name || name === 'Google Maps 推薦餐廳')) name = sanitizeSheetCell(parts[0], 80);
+          if (parts.length > 1 && !area) area = sanitizeSheetCell(parts.slice(1).join(' '), 120);
+        }
+        if (ogDesc && !/Find local businesses|尋找本地商家/i.test(ogDesc)) {
+          cuisine = sanitizeSheetCell(ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'"), 120);
+          if (/自助餐|buffet|吃到飽/i.test(cuisine)) highlights = '吃到飽';
+        }
+        const candImg = ogImg.replace(/&amp;/g, '&').trim();
+        if (candImg && !/staticmap/i.test(candImg) && isAllowedGooglePhotoUrl(candImg)) {
+          photo = candImg;
+        }
+      } catch (_) {}
+    }
   } catch (_) {}
 
   return {
@@ -505,30 +629,33 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
     cuisine: cuisine,
     highlights: highlights,
     photo: photo,
-    url: String(rawUrl || finalUrl).trim()
+    url: finalUrl
   };
 }
 
 function addRestaurant(p) {
   const sheet = getSpreadsheet().getSheetByName(SHEETS.RESTAURANTS);
   const id = nextCode(sheet, 'R');
-  const recommender = String(p.recommender || '同學').trim();
+  const recommender = sanitizeSheetCell(p.recommender || '同學', 40);
   const initialVoters = recommender ? [recommender] : [];
   const meta = resolveGoogleMapsMeta(p.url, p.name, p.area);
+  const safePhoto = (p.photo && (/^drive:[a-zA-Z0-9_-]+$/i.test(String(p.photo).trim()) || isAllowedGooglePhotoUrl(p.photo)))
+    ? String(p.photo).trim()
+    : meta.photo;
 
   sheet.appendRow([
     id,
-    meta.name,
-    meta.area || String(p.area || '').trim(),
-    meta.cuisine || String(p.cuisine || '').trim(),
-    String(p.budget || '').trim(),
-    String(p.transit || meta.highlights || '').trim(),
+    sanitizeSheetCell(meta.name, 80),
+    sanitizeSheetCell(meta.area || p.area, 120),
+    sanitizeSheetCell(meta.cuisine || p.cuisine, 120),
+    sanitizeSheetCell(p.budget, 40),
+    sanitizeSheetCell(p.transit || meta.highlights, 120),
     meta.url,
     recommender,
-    String(p.reason || '').trim(),
+    sanitizeSheetCell(p.reason, 400),
     initialVoters.length,
     initialVoters.join(', '),
-    String(p.photo || meta.photo || '').trim()
+    safePhoto || ''
   ]);
   return { ok: true, id: id, resolved: meta };
 }
@@ -538,7 +665,7 @@ function voteRestaurant(p) {
   const row = findRowById(sheet, p.id);
   if (row < 0) return { ok: false, error: '找不到餐廳編號：' + p.id };
 
-  const voter = String(p.voter || '').trim();
+  const voter = sanitizeSheetCell(p.voter, 40);
   if (!voter) return { ok: false, error: '請先設定你的暱稱或姓名再投票。' };
 
   const voters = parseList(sheet.getRange(row, 11).getValue());
@@ -555,13 +682,13 @@ function voteRestaurant(p) {
 function addDate(p) {
   const sheet = getSpreadsheet().getSheetByName(SHEETS.DATES);
   const id = nextCode(sheet, 'D');
-  const proposer = String(p.proposer || '同學').trim();
+  const proposer = sanitizeSheetCell(p.proposer || '同學', 40);
   const yesList = proposer ? [proposer] : [];
   sheet.appendRow([
     id,
-    String(p.date || '').trim(),
-    String(p.slot || '中午 12:00').trim(),
-    String(p.note || '').trim(),
+    sanitizeSheetCell(p.date, 40),
+    sanitizeSheetCell(p.slot || '中午 12:00', 30),
+    sanitizeSheetCell(p.note, 200),
     proposer,
     yesList.length,
     yesList.join(', '),
@@ -575,7 +702,7 @@ function voteDate(p) {
   const row = findRowById(sheet, p.id);
   if (row < 0) return { ok: false, error: '找不到日期編號：' + p.id };
 
-  const voter = String(p.voter || '').trim();
+  const voter = sanitizeSheetCell(p.voter, 40);
   const choice = String(p.choice || 'yes'); // 'yes' | 'no' | 'clear'
   if (!voter) return { ok: false, error: '請先設定你的暱稱或姓名再投票。' };
 
@@ -591,10 +718,16 @@ function voteDate(p) {
 
 function uploadMemory(p) {
   if (!p.base64Data) return { ok: false, error: '請選擇要上傳的照片。' };
-  const folder = DriveApp.getFolderById(CONFIG.MEMORY_FOLDER_ID);
-  const mimeType = String(p.mimeType || 'image/jpeg');
-  const safeName = (String(p.fileName || ('memory_' + Date.now() + '.jpg'))).replace(/[\\/:*?"<>|]/g, '_');
+  const mimeType = String(p.mimeType || 'image/jpeg').toLowerCase().trim();
+  if (!SECURITY.ALLOWED_IMAGE_MIMES[mimeType]) {
+    return { ok: false, error: '僅允許上傳 JPG / PNG / WEBP / GIF 圖片檔案。' };
+  }
   const bytes = Utilities.base64Decode(p.base64Data);
+  if (bytes.length > SECURITY.MAX_PHOTO_BYTES) {
+    return { ok: false, error: '照片檔案過大（上限 5 MB）。' };
+  }
+  const folder = DriveApp.getFolderById(CONFIG.MEMORY_FOLDER_ID);
+  const safeName = (String(p.fileName || ('memory_' + Date.now() + '.jpg'))).replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
   const blob = Utilities.newBlob(bytes, mimeType, safeName);
   const file = folder.createFile(blob);
 
@@ -606,19 +739,19 @@ function uploadMemory(p) {
 
   sheet.appendRow([
     id,
-    String(p.title || '未命名回憶').trim(),
-    String(p.era || '國小時期').trim(),
-    String(p.story || '').trim(),
-    String(p.uploader || '同學').trim(),
+    sanitizeSheetCell(p.title || '未命名回憶', 80),
+    sanitizeSheetCell(p.era || '國小時期', 30),
+    sanitizeSheetCell(p.story, 500),
+    sanitizeSheetCell(p.uploader || '同學', 40),
     fileId,
     driveUrl,
     1,
     '[]',
     now,
-    String(p.note || '').trim()
+    sanitizeSheetCell(p.note, 200)
   ]);
 
-  return { ok: true, id: id, fileId: fileId, driveUrl: driveUrl, uploadedAt: now };
+  return { ok: true, id: id, fileId: fileId, uploadedAt: now };
 }
 
 function likeMemory(p) {
@@ -635,7 +768,7 @@ function commentMemory(p) {
   const row = findRowById(sheet, p.id);
   if (row < 0) return { ok: false, error: '找不到回憶照片：' + p.id };
 
-  const text = String(p.text || '').trim();
+  const text = sanitizeSheetCell(p.text, 300);
   if (!text) return { ok: false, error: '請輸入留言內容。' };
 
   let comments = [];
@@ -645,11 +778,12 @@ function commentMemory(p) {
   } catch (_) {}
 
   const entry = {
-    author: String(p.author || '同學').trim(),
+    author: sanitizeSheetCell(p.author || '同學', 40),
     text: text,
     time: formatNow()
   };
   comments.push(entry);
+  if (comments.length > 200) comments = comments.slice(-200);
   sheet.getRange(row, 9).setValue(JSON.stringify(comments));
   return { ok: true, id: p.id, comments: comments };
 }
@@ -667,34 +801,10 @@ function deleteMemory(p) {
   const actor = normalizeNameGs(p.actor);
   if (!actor) return { ok: false, error: '請先登入再刪除照片。' };
 
-  const uploader = normalizeNameGs(sheet.getRange(row, 5).getValue());
+  const uploaderRaw = sheet.getRange(row, 5).getValue();
   const fileId = String(sheet.getRange(row, 6).getValue() || '').trim();
 
-  // 讀取「進度總覽」設定中的「總召集人」名單
-  const admins = [];
-  const overviewSheet = ss.getSheetByName(SHEETS.OVERVIEW);
-  if (overviewSheet) {
-    const vals = overviewSheet.getRange('A16:B25').getValues();
-    vals.forEach(function(r) {
-      if (String(r[0] || '').trim() === '總召集人') {
-        String(r[1] || '').split(/[,，、/]+/).forEach(function(n) {
-          const norm = normalizeNameGs(n);
-          if (norm) admins.push(norm);
-        });
-      }
-    });
-  }
-
-  const isAdmin = admins.some(function(a) {
-    return a === actor || (actor.length >= 2 && a.indexOf(actor) >= 0) || (a.length >= 2 && actor.indexOf(a) >= 0);
-  });
-  const isUploader = uploader && (
-    uploader === actor ||
-    (actor.length >= 2 && uploader.indexOf(actor) >= 0) ||
-    (uploader.length >= 2 && actor.indexOf(uploader) >= 0)
-  );
-
-  if (!isAdmin && !isUploader) {
+  if (!isActorAllowedGs(ss, actor, uploaderRaw)) {
     return { ok: false, error: '只有總召集人或照片上傳者可以刪除這張照片。' };
   }
 
@@ -709,16 +819,26 @@ function uploadFile(p) {
   const sheet = getSpreadsheet().getSheetByName(SHEETS.FILES);
   const id = nextCode(sheet, 'F');
   const now = formatNow();
-  const extUrl = String(p.externalUrl || '').trim();
+  const rawExtUrl = String(p.externalUrl || '').trim();
+  const extUrl = rawExtUrl ? sanitizeSafeHttpsUrl(rawExtUrl) : '';
+  if (rawExtUrl && !extUrl) {
+    return { ok: false, error: '外部連結格式無效，僅支援 https:// 網址。' };
+  }
 
   let fileId = '';
   let driveUrl = extUrl;
-  let safeName = String(p.fileName || (extUrl ? '線上文件連結' : ('file_' + Date.now()))).replace(/[\\/:*?"<>|]/g, '_');
+  let safeName = String(p.fileName || (extUrl ? '線上文件連結.txt' : ('file_' + Date.now()))).replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
+  if (SECURITY.BLOCKED_FILE_EXT_RE.test(safeName)) {
+    return { ok: false, error: '基於資安防護，不允許上傳此類型的執行檔或腳本檔。' };
+  }
 
   if (p.base64Data) {
-    const folder = DriveApp.getFolderById(CONFIG.UPLOAD_FOLDER_ID);
-    const mimeType = String(p.mimeType || 'application/octet-stream');
     const bytes = Utilities.base64Decode(p.base64Data);
+    if (bytes.length > SECURITY.MAX_FILE_BYTES) {
+      return { ok: false, error: '檔案超過 10 MB 上限，大檔請改貼雲端連結。' };
+    }
+    const folder = DriveApp.getFolderById(CONFIG.UPLOAD_FOLDER_ID);
+    const mimeType = String(p.mimeType || 'application/octet-stream').trim();
     const blob = Utilities.newBlob(bytes, mimeType, safeName);
     const file = folder.createFile(blob);
     fileId = file.getId();
@@ -729,10 +849,10 @@ function uploadFile(p) {
 
   sheet.appendRow([
     id,
-    safeName,
-    String(p.category || '其他資料').trim(),
-    String(p.description || '').trim(),
-    String(p.uploader || '同學').trim(),
+    sanitizeSheetCell(safeName, 100),
+    sanitizeSheetCell(p.category || '其他資料', 30),
+    sanitizeSheetCell(p.description, 400),
+    sanitizeSheetCell(p.uploader || '同學', 40),
     fileId,
     driveUrl,
     now
