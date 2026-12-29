@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229z1" />
+  <link rel="stylesheet" href="style.css?v=20261229z2" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
   <div id="line-browser-banner" class="line-browser-banner hidden" role="status">
     <div class="line-banner-text">
       <strong>📱 建議使用外部瀏覽器（Safari / Chrome）開啟</strong>
-      <span>在外部瀏覽器登入更穩、上傳回憶照片最順暢！（若未自動跳轉，請點右下角「⋯」→「使用預設瀏覽器開啟」）</span>
+      <span>在外部瀏覽器登入更穩、上傳照片最順暢！（若未自動跳轉，請點右下角「⋯」→「使用預設瀏覽器開啟」）</span>
     </div>
     <div class="line-banner-actions">
       <button type="button" id="btn-open-external-browser" class="btn btn-xs btn-primary">🚀 外部瀏覽器開啟</button>
@@ -95,7 +95,7 @@
         </div>
         <div class="topbar-actions">
           <button id="btn-open-checkin" class="btn btn-sm btn-primary desktop-only-btn">✍️ 上線簽到</button>
-          <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary desktop-only-btn">📷 上傳回憶錄</button>
+          <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary desktop-only-btn">📌 上傳照片</button>
           <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 <span class="hide-xs">邀請同學</span></button>
           <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
           <button id="btn-theme-toggle" class="btn btn-sm btn-outline" data-toggle-theme="1" title="切換暗色（藍黑高對比）／淡色（暖色調）">🌙 暗色</button>
@@ -108,7 +108,7 @@
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
         <button class="nav-tab" data-tab="classmates">📋 通訊錄 <span id="badge-classmates" class="tab-badge">已簽 0</span></button>
-        <button class="nav-tab" data-tab="memories">📸 回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
+        <button class="nav-tab" data-tab="memories">📌 照片佈告欄 <span id="badge-memories" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
         <button class="nav-tab" data-tab="dates">📅 日期投票</button>
       </nav>
@@ -125,7 +125,7 @@
           </div>
           <div class="checkin-banner-actions">
             <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到／建立新名片</button>
-            <button id="btn-banner-upload-mem" class="btn btn-outline">📸 上傳照片到回憶錄</button>
+            <button id="btn-banner-upload-mem" class="btn btn-outline">📌 上傳照片到佈告欄</button>
           </div>
         </div>
 
@@ -227,13 +227,13 @@
             </div>
           </div>
 
-          <!-- 最新時光回憶預覽 -->
+          <!-- 最新照片佈告欄預覽 -->
           <div class="card">
             <div class="card-header">
-              <h3 class="serif">📸 最新時光回憶錄</h3>
+              <h3 class="serif">📌 最新照片佈告欄</h3>
               <div style="display:flex;gap:6px;">
                 <button class="btn btn-xs btn-secondary" data-open-upload-mem="1">📷 上傳</button>
-                <button class="btn btn-xs btn-outline" data-goto="memories">全部回憶 →</button>
+                <button class="btn btn-xs btn-outline" data-goto="memories">看佈告欄 →</button>
               </div>
             </div>
             <div id="overview-memory-preview" class="mini-memory-grid"></div>
@@ -278,18 +278,18 @@
         <div id="classmates-grid" class="classmates-grid"></div>
       </section>
 
-      <!-- 3. 時光回憶錄 -->
+      <!-- 3. 照片佈告欄 -->
       <section id="tab-memories" class="tab-panel">
         <div class="panel-header">
           <div class="panel-title-row">
-            <h2 class="serif">📸 時光回憶錄</h2>
+            <h2 class="serif">📌 照片佈告欄</h2>
             <button type="button" class="btn-back-icon" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
             </button>
           </div>
           <div class="panel-actions">
             <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 幻燈片播放</button>
-            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳回憶照片</button>
+            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📌 釘上新照片</button>
           </div>
         </div>
 
@@ -341,8 +341,8 @@
         <span id="mbadge-classmates" class="mnav-dot">0</span>
       </button>
       <button class="mnav-btn" data-tab="memories">
-        <span class="mnav-ico">📸</span>
-        <span class="mnav-lbl">回憶錄</span>
+        <span class="mnav-ico">📌</span>
+        <span class="mnav-lbl">佈告欄</span>
         <span id="mbadge-memories" class="mnav-dot">0</span>
       </button>
       <button class="mnav-btn" data-tab="restaurants">
@@ -509,7 +509,7 @@
     <div class="modal-dialog">
       <div class="modal-header">
         <div class="modal-title-row">
-          <h3 class="serif">📷 上傳回憶照片</h3>
+          <h3 class="serif">📌 上傳照片到佈告欄</h3>
           <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-memory" title="回上一頁" aria-label="回上一頁">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
           </button>
@@ -587,7 +587,7 @@
   <div id="slideshow-overlay" class="slideshow-overlay hidden">
     <div class="slideshow-topbar">
       <div class="modal-title-row">
-        <div class="slideshow-title serif">🎬 雙城信班時光回憶錄・放映中</div>
+        <div class="slideshow-title serif">🎬 雙城信班照片佈告欄・放映中</div>
         <button type="button" id="ss-back" class="btn-back-icon btn-back-sm slideshow-back-btn" title="回上一頁" aria-label="回上一頁">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
         </button>
@@ -708,7 +708,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229z1"></script>
-  <script src="app.js?v=20261229z1"></script>
+  <script src="config.js?v=20261229z2"></script>
+  <script src="app.js?v=20261229z2"></script>
 </body>
 </html>

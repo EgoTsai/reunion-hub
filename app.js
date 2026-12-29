@@ -23,7 +23,7 @@
   const TAB_LABELS = {
     overview: '進度總覽',
     classmates: '通訊錄',
-    memories: '回憶錄',
+    memories: '照片佈告欄',
     restaurants: '餐廳推薦',
     dates: '日期投票'
   };
@@ -764,12 +764,14 @@
     const mems = [...(d.memories || [])].reverse().slice(0, 3);
     const previewEl = $('#overview-memory-preview');
     if (!mems.length) {
-      previewEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:24px;">還沒有回憶照片，快來上傳第一張吧！</div>`;
+      previewEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:24px;">佈告欄還沒有照片，快來釘上第一張吧！</div>`;
     } else {
-      previewEl.innerHTML = mems.map((m) => {
+      previewEl.innerHTML = mems.map((m, idx) => {
         const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
+        const pinColor = ['pin-red', 'pin-yellow', 'pin-blue'][idx % 3];
         return `
           <div class="mini-polaroid" data-open-memory="${esc(m.id)}">
+            <span class="mini-pin ${pinColor}" aria-hidden="true"></span>
             <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
             <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>載入中...</span></div>
             <div class="mini-polaroid-cap">${esc(m.title)}</div>
@@ -868,21 +870,25 @@
 
     const wall = $('#memories-wall');
     if (!list.length) {
-      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">還沒有回憶照片，點右上角「📷 上傳回憶照片」成為第一位分享者！</div>`;
+      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">佈告欄還空空的，點右上角「📌 釘上新照片」成為第一位分享者！</div>`;
       return;
     }
 
-    wall.innerHTML = list.map((m) => {
+    const pinColors = ['pin-red', 'pin-blue', 'pin-yellow', 'pin-green', 'pin-orange'];
+
+    wall.innerHTML = list.map((m, idx) => {
       const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
       const commentCount = (m.comments || []).length;
       const storyText = getDistinctMemoryStory(m);
       const canDel = canDeleteMemory(m);
+      const pinCls = pinColors[idx % pinColors.length];
       return `
         <article class="polaroid-card" data-open-memory="${esc(m.id)}">
+          <span class="pushpin ${pinCls}" aria-hidden="true"></span>
           <div class="polaroid-photo-wrap">
             ${canDel ? `<button type="button" class="polaroid-delete-btn" data-delete-memory="${esc(m.id)}" title="刪除這張照片" aria-label="刪除這張照片">🗑️</button>` : ''}
             <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
-            <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>讀取私密雲端照片...</span></div>
+            <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>讀取照片中...</span></div>
           </div>
           <div class="polaroid-body">
             <h3 class="polaroid-title serif">${esc(m.title)}</h3>
@@ -1149,7 +1155,7 @@
   async function startSlideshow() {
     const list = [...(state.data.memories || [])].reverse();
     if (!list.length) {
-      toast('目前時光回憶錄還沒有照片喔！請先上傳照片。', 'error');
+      toast('目前照片佈告欄還沒有照片喔！請先釘上照片。', 'error');
       return;
     }
     state.lightboxList = list;
@@ -1373,7 +1379,7 @@
     $('#btn-refresh').addEventListener('click', () => syncAll(false));
 
     $('#btn-user-badge').addEventListener('click', () => {
-      const next = prompt('修改你在協作網站上的署名（用於簽到、投票與回憶錄上傳）：', state.nickname);
+      const next = prompt('修改你在協作網站上的署名（用於簽到、投票與照片佈告欄上傳）：', state.nickname);
       if (next && next.trim()) {
         state.nickname = next.trim();
         localStorage.setItem(STORAGE_KEYS.NICKNAME, state.nickname);
@@ -1665,7 +1671,7 @@
           const compressed = await compressImage(files[i]);
           const autoTitle = noteText
             ? (files.length > 1 ? `${noteText} (${i + 1})` : noteText)
-            : `${uploaderName} 的回憶照片`;
+            : `${uploaderName} 分享的照片`;
           const payload = {
             title: autoTitle,
             era: '國小時期',
@@ -1679,7 +1685,7 @@
           if (res.fileId) state.photoCache.set(res.fileId, compressed.dataUrl);
         }
         await syncAll(true);
-        toast(files.length > 1 ? `📸 已上傳 ${files.length} 張回憶照片！` : '📸 照片上傳成功！', 'success');
+        toast(files.length > 1 ? `📌 已釘上 ${files.length} 張照片到佈告欄！` : '📌 照片已釘上佈告欄！', 'success');
         closeModal('modal-memory');
       } catch (err) {
         toast('❌ 上傳失敗：' + err.message, 'error');
