@@ -1024,7 +1024,6 @@
             ${highlightTags.map((tag) => `<span class="rest-highlight-chip">✨ ${esc(tag)}</span>`).join('')}
           </div>` : ''}
           ${r.reason ? `<p class="rest-reason">📝 ${esc(r.reason)} — <strong>${esc(r.recommender || '同學')}</strong></p>` : `<p class="muted-text" style="margin:0;">推薦人：${esc(r.recommender || '同學')}</p>`}
-          <div class="voters-line">投票支持：${(r.voters || []).length ? esc(r.voters.join('、')) : '尚無人投票'}</div>
           <div class="rest-foot">
             <div>
               ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">🗺️ Google Maps 詳情 ↗</a>` : ''}
