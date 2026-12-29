@@ -474,8 +474,11 @@
 
     const cm = state.data.classmates || [];
     const found = cm.filter((c) => c.status === '已聯繫' || c.status === '已確認出席').length;
-    $('#badge-classmates').textContent = `已簽 ${found}`;
-    $('#badge-memories').textContent = String((state.data.memories || []).length);
+    const memCount = (state.data.memories || []).length;
+    setText('#badge-classmates', `已簽 ${found}`);
+    setText('#badge-memories', String(memCount));
+    setText('#mbadge-classmates', String(found));
+    setText('#mbadge-memories', String(memCount));
   }
 
   function renderOverview() {
@@ -965,9 +968,37 @@
   // ---------- Event Binding ----------
   function switchTab(tabId) {
     state.activeTab = tabId;
-    $$('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+    $$('.nav-tab, .mnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
     $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function buildExternalShareUrl() {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const isCustomApi = state.apiUrl && state.apiUrl !== CFG.DEFAULT_API_URL;
+    // 加上 ?openExternalBrowser=1，讓 LINE App 點擊連結時自動以系統外部瀏覽器（Safari / Chrome）開啟
+    const withExternal = `${baseUrl}?openExternalBrowser=1`;
+    return isCustomApi ? `${withExternal}#api=${encodeURIComponent(state.apiUrl)}` : withExternal;
+  }
+
+  function checkLineInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    if (!/\bLine\//i.test(ua)) return;
+    const banner = $('#line-browser-banner');
+    if (banner) banner.classList.remove('hidden');
+
+    const openBtn = $('#btn-open-external-browser');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const u = new URL(window.location.href);
+        u.searchParams.set('openExternalBrowser', '1');
+        window.location.href = u.toString();
+      });
+    }
+    const closeBtn = $('#btn-dismiss-line-banner');
+    if (closeBtn && banner) {
+      closeBtn.addEventListener('click', () => banner.classList.add('hidden'));
+    }
   }
 
   function enterApp(mode) {
@@ -982,6 +1013,9 @@
   }
 
   function init() {
+    // 偵測是否仍在 LINE 內建瀏覽器中開啟，提供一鍵跳轉外部瀏覽器提示
+    checkLineInAppBrowser();
+
     // Initialize theme (defaults to 'light' 暖色調淡色系)
     const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
     applyTheme(savedTheme);
@@ -1137,17 +1171,16 @@
     $('#btn-banner-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-open-upload-memory').addEventListener('click', openUploadMemoryModal);
 
-    // Share invite link modal
+    // Share invite link modal（自動附帶 ?openExternalBrowser=1 讓 LINE 以外部瀏覽器開啟）
     $('#btn-share-invite').addEventListener('click', () => {
-      const baseUrl = window.location.origin + window.location.pathname;
-      const isCustomApi = state.apiUrl && state.apiUrl !== CFG.DEFAULT_API_URL;
-      const inviteUrl = isCustomApi ? `${baseUrl}#api=${encodeURIComponent(state.apiUrl)}` : baseUrl;
+      const inviteUrl = buildExternalShareUrl();
       const s = (state.data && state.data.settings) || {};
       const msg = [
-        `🏫 ${s['活動標題'] || CFG.APP_TITLE} 上線啦！`,
-        `點開網址輸入密語後，請先幫我做 3 件事：`,
+        `🏫 ${s['活動標題'] || CFG.APP_TITLE}`,
+        `🎯 ${s['活動副標'] || CFG.APP_SUBTITLE}`,
+        `點開網址（會自動用手機瀏覽器開啟）輸入密語後，請幫我做 3 件事：`,
         `1️⃣ 點「✍️ 上線簽到」更新你最新的電話與地址（名單沒看到自己可直接建新名片！）`,
-        `2️⃣ 到「📸 時光回憶錄」看看雙城校園，也上傳你的珍藏老照片給大家懷念`,
+        `2️⃣ 到「📸 回憶錄」看看雙城校園，也上傳你的珍藏老照片給大家懷念`,
         `3️⃣ 投票「📅 初三～初五日期」和「🍽️ 餐廳」！`,
         `🔗 網址：${inviteUrl}`,
         `🔑 通關密語：${state.passcode ? state.passcode : '（請填入你設定的籌備密語）'}`,
@@ -1168,8 +1201,8 @@
       }
     });
 
-    // Navigation tabs & delegated shortcuts
-    $$('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    // Navigation tabs (Desktop topbar + Mobile bottom nav) & delegated shortcuts
+    $$('.nav-tab, .mnav-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.body.addEventListener('click', (e) => {
       const themeBtn = e.target.closest('[data-toggle-theme]');
       if (themeBtn) {

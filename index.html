@@ -2,16 +2,28 @@
 <html lang="zh-Hant" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#FAF5EC" />
   <title>2027 雙城信班小學同學會｜全班動員令</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229d" />
+  <link rel="stylesheet" href="style.css?v=20261229e" />
 </head>
 <body>
+  <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
+  <div id="line-browser-banner" class="line-browser-banner hidden" role="status">
+    <div class="line-banner-text">
+      <strong>📱 建議使用外部瀏覽器（Safari / Chrome）開啟</strong>
+      <span>在外部瀏覽器登入更穩、上傳回憶照片最順暢！（若未自動跳轉，請點右下角「⋯」→「使用預設瀏覽器開啟」）</span>
+    </div>
+    <div class="line-banner-actions">
+      <button type="button" id="btn-open-external-browser" class="btn btn-xs btn-primary">🚀 外部瀏覽器開啟</button>
+      <button type="button" id="btn-dismiss-line-banner" class="icon-close" aria-label="關閉提醒">✕</button>
+    </div>
+  </div>
+
   <!-- 全域 Toast 提示 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -92,9 +104,9 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button id="btn-open-checkin" class="btn btn-sm btn-primary">✍️ 上線簽到</button>
-          <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary">📷 上傳回憶錄</button>
-          <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 邀請同學</button>
+          <button id="btn-open-checkin" class="btn btn-sm btn-primary desktop-only-btn">✍️ 上線簽到</button>
+          <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary desktop-only-btn">📷 上傳回憶錄</button>
+          <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 <span class="hide-xs">邀請同學</span></button>
           <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
           <button id="btn-theme-toggle" class="btn btn-sm btn-outline" data-toggle-theme="1" title="切換暗色（藍黑高對比）／淡色（暖色調）">🌙 暗色</button>
           <button id="btn-refresh" class="btn btn-sm btn-ghost" title="重新同步最新雲端資料">🔄</button>
@@ -102,11 +114,11 @@
         </div>
       </div>
 
-      <!-- 六大功能頁籤 -->
+      <!-- 六大功能頁籤（桌機／平板頂部列） -->
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
-        <button class="nav-tab" data-tab="classmates">📋 通訊錄與簽到 <span id="badge-classmates" class="tab-badge">已簽 0</span></button>
-        <button class="nav-tab" data-tab="memories">📸 時光回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
+        <button class="nav-tab" data-tab="classmates">📋 通訊錄 <span id="badge-classmates" class="tab-badge">已簽 0</span></button>
+        <button class="nav-tab" data-tab="memories">📸 回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
         <button class="nav-tab" data-tab="dates">📅 日期投票</button>
         <button class="nav-tab" data-tab="files">☁️ 雲端資料</button>
@@ -376,6 +388,36 @@
         <div id="files-list" class="files-list"></div>
       </section>
     </main>
+
+    <!-- 手機版固定底部導覽列（大拇指好點擊、相容 iPhone 安全區域） -->
+    <nav class="mobile-bottom-nav" role="tablist" aria-label="手機主導覽">
+      <button class="mnav-btn active" data-tab="overview">
+        <span class="mnav-ico">📊</span>
+        <span class="mnav-lbl">總覽</span>
+      </button>
+      <button class="mnav-btn" data-tab="classmates">
+        <span class="mnav-ico">📋</span>
+        <span class="mnav-lbl">通訊錄</span>
+        <span id="mbadge-classmates" class="mnav-dot">0</span>
+      </button>
+      <button class="mnav-btn" data-tab="memories">
+        <span class="mnav-ico">📸</span>
+        <span class="mnav-lbl">回憶錄</span>
+        <span id="mbadge-memories" class="mnav-dot">0</span>
+      </button>
+      <button class="mnav-btn" data-tab="restaurants">
+        <span class="mnav-ico">🍽️</span>
+        <span class="mnav-lbl">餐廳</span>
+      </button>
+      <button class="mnav-btn" data-tab="dates">
+        <span class="mnav-ico">📅</span>
+        <span class="mnav-lbl">日期</span>
+      </button>
+      <button class="mnav-btn" data-tab="files">
+        <span class="mnav-ico">☁️</span>
+        <span class="mnav-lbl">雲端</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ========== Modals 互動彈窗 ========== -->
@@ -840,10 +882,10 @@
         <button class="icon-close" data-close-modal="modal-invite">✕</button>
       </div>
       <div class="modal-body">
-        <p class="panel-sub">複製下方訊息貼到 LINE 給已聯絡上的同學，對方點網址輸入密語後就能直接上線簽到、修改自己的電話地址，並上傳回憶錄照片！</p>
+        <p class="panel-sub">複製下方訊息貼到 <strong>LINE</strong> 給已聯絡上的同學！連結已自動加上 <code>?openExternalBrowser=1</code>，在 LINE 裡點擊會自動使用<strong>外部瀏覽器（Safari / Chrome）</strong>開啟！</p>
         <div class="form-group">
-          <label for="invite-text">一鍵複製 LINE 邀請訊息</label>
-          <textarea id="invite-text" rows="7" readonly></textarea>
+          <label for="invite-text">一鍵複製 LINE 邀請訊息（含外部瀏覽器開啟連結）</label>
+          <textarea id="invite-text" rows="8" readonly></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-invite">關閉</button>
@@ -853,7 +895,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229d"></script>
-  <script src="app.js?v=20261229d"></script>
+  <script src="config.js?v=20261229e"></script>
+  <script src="app.js?v=20261229e"></script>
 </body>
 </html>
