@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229n" />
+  <link rel="stylesheet" href="style.css?v=20261229o" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -141,7 +141,6 @@
             </div>
             <div class="hero-btns">
               <a id="btn-line-group" href="#" target="_blank" rel="noopener" class="btn btn-line hidden">💬 LINE 群組</a>
-              <button id="btn-edit-settings" class="btn btn-sm btn-light">✏️ 編輯公告</button>
             </div>
           </div>
 
@@ -776,45 +775,6 @@
     </div>
   </div>
 
-  <!-- 編輯公告設定 Modal -->
-  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop" data-close-modal="modal-settings"></div>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="serif">✏️ 編輯活動公告與基本設定</h3>
-        <button class="icon-close" data-close-modal="modal-settings">✕</button>
-      </div>
-      <form id="form-settings" class="modal-body">
-        <div class="form-group">
-          <label for="set-title">活動標題</label>
-          <input id="set-title" type="text" required />
-        </div>
-        <div class="form-group">
-          <label for="set-subtitle">活動目標／副標題</label>
-          <input id="set-subtitle" type="text" />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="set-target-date">暫定日期說明</label>
-            <input id="set-target-date" type="text" />
-          </div>
-          <div class="form-group">
-            <label for="set-line">LINE 群組邀請連結（選填）</label>
-            <input id="set-line" type="url" placeholder="https://line.me/ti/g/..." />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="set-announcement">首頁最新公告</label>
-          <textarea id="set-announcement" rows="3"></textarea>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" data-close-modal="modal-settings">取消</button>
-          <button type="submit" class="btn btn-primary">💾 儲存公告</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- 分享邀請同學 Modal -->
   <div id="modal-invite" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-invite"></div>
@@ -836,7 +796,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229n"></script>
-  <script src="app.js?v=20261229n"></script>
+  <script src="config.js?v=20261229o"></script>
+  <script src="app.js?v=20261229o"></script>
 </body>
 </html>

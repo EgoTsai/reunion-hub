@@ -1733,36 +1733,6 @@
         toast('❌ 更新狀態失敗：' + err.message, 'error');
       }
     });
-
-    // Settings
-    $('#btn-edit-settings').addEventListener('click', () => {
-      const s = (state.data && state.data.settings) || {};
-      $('#set-title').value = s['活動標題'] || '';
-      $('#set-subtitle').value = s['活動副標'] || '';
-      $('#set-target-date').value = s['目標日期暫定'] || '';
-      $('#set-line').value = s['LINE群組連結'] || '';
-      $('#set-announcement').value = s['最新公告'] || '';
-      openModal('modal-settings');
-    });
-
-    $('#form-settings').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = {
-        '活動標題': $('#set-title').value.trim(),
-        '活動副標': $('#set-subtitle').value.trim(),
-        '目標日期暫定': $('#set-target-date').value.trim(),
-        'LINE群組連結': $('#set-line').value.trim(),
-        '最新公告': $('#set-announcement').value.trim()
-      };
-      try {
-        await mutate('updateSettings', payload, () => {
-          Object.assign(state.data.settings, payload);
-        }, '💾 已更新活動公告設定！');
-        closeModal('modal-settings');
-      } catch (err) {
-        toast('❌ 儲存設定失敗：' + err.message, 'error');
-      }
-    });
   }
 
   document.addEventListener('DOMContentLoaded', init);
