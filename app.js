@@ -813,8 +813,8 @@
     if (!filtered.length) {
       grid.innerHTML = `
         <div class="empty-state" style="grid-column:1/-1;">
-          <p style="margin:0 0 12px;">找不到符合「${esc(state.cmSearch || '條件')}」的同學名片</p>
-          <button class="btn btn-sm btn-primary" data-create-new-card="1">✨ 名單裡沒有你？立即建立新名片！</button>
+          <p style="margin:0 0 12px;">找不到符合「${esc(state.cmSearch || '條件')}」的同學資料</p>
+          <button class="btn btn-sm btn-primary" data-create-new-card="1">✍️ 立即上線簽到</button>
         </div>`;
       return;
     }
@@ -1598,7 +1598,7 @@
       if (uploadMemBtn) openUploadMemoryModal();
 
       const createNewCardBtn = e.target.closest('[data-create-new-card]');
-      if (createNewCardBtn) openCheckinModal('new');
+      if (createNewCardBtn) openCheckinModal();
 
       const copyBtn = e.target.closest('[data-copy]');
       if (copyBtn) {
@@ -1634,13 +1634,6 @@
       $('#cm-phone8').value = formatPhoneDisplay(c.phone8);
       $('#cm-email').value = getClassmateEmail(c);
       $('#cm-note').value = c.note || '';
-      openModal('modal-classmate');
-    });
-
-    $('#btn-open-add-classmate').addEventListener('click', () => {
-      $('#modal-classmate-title').textContent = '➕ 建立新同學名片';
-      $('#form-classmate').reset();
-      $('#cm-id').value = '';
       openModal('modal-classmate');
     });
 
