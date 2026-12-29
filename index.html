@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229i" />
+  <link rel="stylesheet" href="style.css?v=20261229j" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -38,30 +38,10 @@
       </h1>
       <p id="auth-subtitle" class="auth-sub hidden">目標：全班到齊大合照</p>
 
-      <div id="auth-api-notice" class="notice-box hidden">
-        <strong>⚙️ 尚未連結 Google 雲端後端</strong>
-        <p>請貼上你部署好的 Google Apps Script 網址，或先點下方「體驗展示模式」預覽完整功能。</p>
-      </div>
-
       <form id="auth-form" class="auth-form">
         <div class="form-group">
           <label for="login-nickname">姓名或綽號</label>
           <input id="login-nickname" type="text" placeholder="例如：王小明" required autocomplete="name" />
-        </div>
-
-        <div id="api-url-toggle-row" class="hidden" style="margin-bottom:10px;text-align:right;">
-          <button type="button" id="btn-show-api-url" class="link-btn">⚙️ 進階設定</button>
-        </div>
-
-        <div id="api-url-group" class="form-group">
-          <label for="login-api-url">
-            後端連線網址
-            <button type="button" id="toggle-api-help" class="link-btn">說明</button>
-          </label>
-          <input id="login-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          <div id="api-help-box" class="help-box hidden">
-            Apps Script 部署產生的 <code>/exec</code> 網址。
-          </div>
         </div>
 
         <div class="form-group">
@@ -73,7 +53,6 @@
 
         <div class="auth-actions">
           <button type="submit" id="btn-login" class="btn btn-primary btn-lg">🔓 進入協作基地</button>
-          <button type="button" id="btn-demo" class="btn btn-outline">👀 體驗展示模式</button>
         </div>
       </form>
 
@@ -122,15 +101,6 @@
     </header>
 
     <main class="main-content">
-      <!-- Demo 模式提醒橫幅 -->
-      <div id="demo-banner" class="demo-banner hidden">
-        <div>
-          <strong>👀 目前為「體驗展示模式」（全假資料，操作僅暫存於本機瀏覽器）</strong>
-          <span>點擊右側按鈕即可登入真實 Google 雲端多人同步模式！</span>
-        </div>
-        <button id="btn-switch-live" class="btn btn-sm btn-primary">🔗 切換至真實雲端</button>
-      </div>
-
       <!-- 1. 進度總覽 -->
       <section id="tab-overview" class="tab-panel active">
         <!-- 專屬簽到歡迎提示卡 -->
@@ -869,7 +839,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229i"></script>
-  <script src="app.js?v=20261229i"></script>
+  <script src="config.js?v=20261229j"></script>
+  <script src="app.js?v=20261229j"></script>
 </body>
 </html>

@@ -462,14 +462,9 @@
     setText('#sync-time', `同步：${state.data.syncedAt || formatNow()}`);
 
     const pill = $('#mode-pill');
-    if (state.mode === 'demo') {
-      pill.textContent = '👀 展示模式';
-      pill.className = 'pill pill-demo';
-      $('#demo-banner').classList.remove('hidden');
-    } else {
+    if (pill) {
       pill.textContent = '☁️ 雲端同步';
       pill.className = 'pill pill-live';
-      $('#demo-banner').classList.add('hidden');
     }
 
     const cm = state.data.classmates || [];
@@ -1019,7 +1014,7 @@
     applyTheme(savedTheme);
 
     const hashApi = parseHashApiUrl();
-    const savedApi = hashApi || localStorage.getItem(STORAGE_KEYS.API_URL) || CFG.DEFAULT_API_URL || '';
+    const resolvedApi = hashApi || CFG.DEFAULT_API_URL || localStorage.getItem(STORAGE_KEYS.API_URL) || '';
     const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME) || '';
     const savedPass = localStorage.getItem(STORAGE_KEYS.PASSCODE) || '';
 
@@ -1027,24 +1022,9 @@
       localStorage.setItem(STORAGE_KEYS.API_URL, hashApi);
     }
 
-    $('#login-api-url').value = savedApi;
+    state.apiUrl = resolvedApi;
     $('#login-nickname').value = savedNick;
     $('#login-passcode').value = savedPass;
-
-    if (!savedApi) {
-      $('#auth-api-notice').classList.remove('hidden');
-    } else {
-      $('#api-url-group').classList.add('hidden');
-      $('#api-url-toggle-row').classList.remove('hidden');
-    }
-
-    $('#btn-show-api-url').addEventListener('click', () => {
-      $('#api-url-group').classList.toggle('hidden');
-    });
-
-    $('#toggle-api-help').addEventListener('click', () => {
-      $('#api-help-box').classList.toggle('hidden');
-    });
 
     // Live login form
     $('#auth-form').addEventListener('submit', async (e) => {
@@ -1053,19 +1033,19 @@
       errBox.classList.add('hidden');
 
       const nick = $('#login-nickname').value.trim();
-      const apiUrl = $('#login-api-url').value.trim();
+      const apiUrl = state.apiUrl || CFG.DEFAULT_API_URL || '';
       const pass = $('#login-passcode').value.trim();
 
       if (!nick) { errBox.textContent = '請輸入你的姓名或綽號'; errBox.classList.remove('hidden'); return; }
       if (!apiUrl) {
-        errBox.textContent = '請先填入 Google Apps Script 網頁應用程式網址（/exec），或點下方「先看體驗展示模式」。';
+        errBox.textContent = '系統尚未設定後端連線網址，請聯繫發起人。';
         errBox.classList.remove('hidden');
         return;
       }
 
       const btn = $('#btn-login');
       btn.disabled = true;
-      btn.textContent = '⏳ 驗證並同步雲端資料中...';
+      btn.textContent = '⏳ 驗證並同步中...';
 
       state.mode = 'live';
       state.nickname = nick;
@@ -1078,9 +1058,9 @@
         localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
         localStorage.setItem(STORAGE_KEYS.PASSCODE, pass);
         enterApp('live');
-        toast(`🎉 歡迎回來，${nick}！歡迎點上方「✍️ 上線簽到」更新近況`, 'success');
+        toast(`🎉 歡迎回來，${nick}！`, 'success');
       } catch (err) {
-        errBox.textContent = '無法連線：' + err.message;
+        errBox.textContent = '登入失敗：' + err.message;
         errBox.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -1088,17 +1068,6 @@
       }
     });
 
-    // Demo Mode button
-    $('#btn-demo').addEventListener('click', async () => {
-      const nick = $('#login-nickname').value.trim() || '籌備同學';
-      state.nickname = nick;
-      localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
-      enterApp('demo');
-      await syncAll(true);
-      toast('👀 已進入「體驗展示模式」，可試用暗/淡主題切換、簽到與回憶錄！');
-    });
-
-    $('#btn-switch-live').addEventListener('click', () => leaveApp());
     $('#btn-logout').addEventListener('click', () => leaveApp());
     $('#btn-refresh').addEventListener('click', () => syncAll(false));
 
