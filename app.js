@@ -545,64 +545,30 @@
   }
 
   // ---------- Check-in Modal Helpers ----------
-  function setCheckinMode(mode) {
-    state.checkinMode = mode;
-    $('#ci-tab-existing').classList.toggle('active', mode === 'existing');
-    $('#ci-tab-new').classList.toggle('active', mode === 'new');
-    $('#ci-existing-wrap').classList.toggle('hidden', mode !== 'existing');
+  function openCheckinModal(forceMode = null, focusFieldId = null) {
+    if (!state.data) return;
+    const myCard = forceMode === 'new' ? null : findMyClassmateCard();
 
-    if (mode === 'new') {
-      $('#ci-not-found-hint').classList.add('hidden');
+    if (myCard) {
+      setText('#modal-checkin-title', '✏️ 更新我的簽到資料');
+      $('#ci-id').value = myCard.id;
+      $('#ci-name').value = myCard.name || '';
+      $('#ci-contact').value = myCard.contact || '';
+      $('#ci-phone8').value = formatPhoneDisplay(myCard.phone8);
+      $('#ci-email').value = getClassmateEmail(myCard);
+      $('#ci-note').value = myCard.note || '';
+      $('#btn-submit-checkin').textContent = '💾 儲存簽到資料';
+    } else {
+      setText('#modal-checkin-title', '✍️ 同學上線簽到');
+      $('#ci-id').value = '';
       $('#ci-name').value = state.nickname || '';
-      $('#ci-status').value = '已確認出席';
       $('#ci-contact').value = '';
       $('#ci-phone8').value = '';
       $('#ci-email').value = '';
       $('#ci-note').value = '';
-      $('#btn-submit-checkin').textContent = '✨ 建立我的新名片並簽到';
-    } else {
-      populateCheckinFromSelected();
       $('#btn-submit-checkin').textContent = '🎉 完成上線簽到';
     }
-  }
 
-  function populateCheckinFromSelected() {
-    const selId = $('#ci-select-classmate').value;
-    const cm = (state.data && state.data.classmates || []).find((c) => c.id === selId);
-    if (!cm) return;
-    $('#ci-name').value = cm.name || '';
-    $('#ci-status').value = (cm.status === '已確認出席' || cm.status === '已聯繫' || cm.status === '無法出席') ? cm.status : '已確認出席';
-    $('#ci-contact').value = cm.contact || '';
-    $('#ci-phone8').value = formatPhoneDisplay(cm.phone8);
-    $('#ci-email').value = getClassmateEmail(cm);
-    $('#ci-note').value = cm.note || '';
-  }
-
-  function openCheckinModal(forceMode = null, focusFieldId = null) {
-    if (!state.data) return;
-    const list = state.data.classmates || [];
-    const sel = $('#ci-select-classmate');
-    sel.innerHTML = list.map((c) => {
-      const tag = (c.status === '已確認出席' || c.status === '已聯繫') ? `（${c.status}）` : '';
-      return `<option value="${esc(c.id)}">${esc(c.id)} ${esc(c.name)} ${esc(tag)}</option>`;
-    }).join('');
-
-    const myCard = findMyClassmateCard();
-    if (forceMode === 'new') {
-      setCheckinMode('new');
-    } else if (myCard) {
-      sel.value = myCard.id;
-      $('#ci-not-found-hint').classList.add('hidden');
-      setCheckinMode('existing');
-    } else {
-      setCheckinMode('existing');
-      if (state.nickname && state.nickname !== '籌備同學') {
-        $('#ci-hint-name').textContent = state.nickname;
-        $('#ci-not-found-hint').classList.remove('hidden');
-      } else {
-        $('#ci-not-found-hint').classList.add('hidden');
-      }
-    }
     openModal('modal-checkin');
     if (focusFieldId) {
       setTimeout(() => {
@@ -668,12 +634,12 @@
     const banner = $('#checkin-cta-banner');
     if (myCard && (myCard.status === '已確認出席' || myCard.status === '已聯繫')) {
       banner.classList.add('is-checked-in');
-      setText('#checkin-cta-title', `🎉 ${myCard.name} 已完成簽到（${myCard.status}）`);
+      setText('#checkin-cta-title', `🎉 ${myCard.name} 已完成簽到`);
       setText('#btn-banner-checkin', '✏️ 修改我的資料');
     } else {
       banner.classList.remove('is-checked-in');
       setText('#checkin-cta-title', '已聯絡上的同學，請先花 10 秒上線簽到！');
-      setText('#btn-banner-checkin', '✍️ 立即上線簽到／建立新名片');
+      setText('#btn-banner-checkin', '✍️ 立即上線簽到');
     }
 
     const lineBtn = $('#btn-line-group');
@@ -827,7 +793,6 @@
       const phoneDisp = formatPhoneDisplay(c.phone8);
       const dialDigits = phoneDisp.replace(/[^\d]/g, '');
       const email = getClassmateEmail(c);
-      const mapQuery = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
 
       return `
         <article class="cm-card ${isSelf ? 'is-self' : ''}">
@@ -858,13 +823,6 @@
               <span class="cm-row-icon">✉️</span>
               <div>
                 <a class="map-link" href="mailto:${esc(email)}">${esc(email)}</a> <button class="link-btn" data-copy="${esc(email)}">複製</button>
-              </div>
-            </div>` : ''}
-            ${c.address ? `
-            <div class="cm-row">
-              <span class="cm-row-icon">📍</span>
-              <div>
-                <a class="map-link" href="${esc(mapQuery)}" target="_blank" rel="noopener">${esc(c.address)} ↗</a>
               </div>
             </div>` : ''}
             ${c.note ? `<div class="cm-note">📝 ${esc(c.note)}</div>` : ''}
@@ -1419,10 +1377,6 @@
         renderOverview();
       });
     }
-    $('#ci-tab-existing').addEventListener('click', () => setCheckinMode('existing'));
-    $('#ci-tab-new').addEventListener('click', () => setCheckinMode('new'));
-    $('#ci-select-classmate').addEventListener('change', populateCheckinFromSelected);
-
     $('#form-checkin').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('#btn-submit-checkin');
@@ -1430,8 +1384,8 @@
       btn.disabled = true;
       btn.textContent = '⏳ 正在寫入雲端簽到...';
 
+      const id = $('#ci-id').value.trim();
       const name = $('#ci-name').value.trim();
-      const status = $('#ci-status').value;
       const contact = $('#ci-contact').value.trim();
       const phoneRaw = $('#ci-phone8').value.trim();
       const phone8 = /^0\d+/.test(phoneRaw) ? `'${phoneRaw}` : phoneRaw;
@@ -1439,19 +1393,18 @@
       const note = $('#ci-note').value.trim();
 
       try {
-        if (state.checkinMode === 'existing') {
-          const id = $('#ci-select-classmate').value;
-          const payload = { id, name, status, contact, phone8, owner: email, note, updatedBy: name || state.nickname };
+        if (id) {
+          const payload = { id, name, status: '已確認出席', contact, phone8, owner: email, note, updatedBy: name || state.nickname };
           await mutate('updateClassmate', payload, () => {
             const c = state.data.classmates.find((x) => x.id === id);
             if (c) Object.assign(c, payload, { phone8: phoneRaw, updatedAt: formatNow() });
-          }, `🎉 ${name} 上線簽到成功！聯絡資料已同步更新`);
+          }, `🎉 ${name} 的簽到資料已更新！`);
         } else {
-          const payload = { name, status, contact, phone8, phone7: '', address: '', owner: email, note, updatedBy: name || state.nickname };
+          const payload = { name, status: '已確認出席', contact, phone8, phone7: '', address: '', owner: email, note, updatedBy: name || state.nickname };
           await mutate('addClassmate', payload, () => {
             const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
             state.data.classmates.push({ ...payload, phone8: phoneRaw, id: nextId, updatedAt: formatNow() });
-          }, `✨ 已建立「${name}」的新名片並完成簽到！`);
+          }, `🎉 ${name} 上線簽到成功！`);
         }
 
         if (name) {
