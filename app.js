@@ -1193,20 +1193,14 @@
     $('#btn-banner-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-open-upload-memory').addEventListener('click', openUploadMemoryModal);
 
-    // Share invite link modal（自動附帶 ?openExternalBrowser=1 讓 LINE 以外部瀏覽器開啟）
+    // Share invite link modal（極簡 3 行，附帶 ?openExternalBrowser=1 讓 LINE 以外部瀏覽器開啟）
     $('#btn-share-invite').addEventListener('click', () => {
       const inviteUrl = buildExternalShareUrl();
       const s = (state.data && state.data.settings) || {};
       const msg = [
         `🏫 ${s['活動標題'] || CFG.APP_TITLE}`,
-        `🎯 ${s['活動副標'] || CFG.APP_SUBTITLE}`,
-        `點開網址（會自動用手機瀏覽器開啟）輸入密語後，請幫我做 3 件事：`,
-        `1️⃣ 點「✍️ 上線簽到」更新你最新的電話與地址（名單沒看到自己可直接建新名片！）`,
-        `2️⃣ 到「📸 回憶錄」看看雙城校園，也上傳你的珍藏老照片給大家懷念`,
-        `3️⃣ 投票「📅 初三～初五日期」和「🍽️ 餐廳」！`,
         `🔗 網址：${inviteUrl}`,
-        `🔑 通關密語：${state.passcode ? state.passcode : '（請填入你設定的籌備密語）'}`,
-        `⚠️ 內含同學聯絡資訊，請勿公開轉傳至外部社團喔！`
+        `🔑 通關密語：${state.passcode ? state.passcode : '（請填入通關密語）'}`
       ].join('\n');
       $('#invite-text').value = msg;
       openModal('modal-invite');
