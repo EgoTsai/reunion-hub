@@ -3,8 +3,8 @@
 
   const CFG = window.REUNION_CONFIG || {
     DEFAULT_API_URL: '',
-    APP_TITLE: '2027 雙城信班小學同學會｜全員集結協作中心',
-    APP_SUBTITLE: '目標：全班報到完成',
+    APP_TITLE: '2027 雙城信班小學同學會｜全班動員令',
+    APP_SUBTITLE: '目標：全班大合照',
     IMAGE_MAX_DIM: 1600,
     IMAGE_QUALITY: 0.84,
     MAX_DOC_MB: 8
@@ -45,6 +45,15 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   function setText(sel, val) { const el = $(sel); if (el) el.textContent = val; }
+  function renderSplitTitle(el, titleStr) {
+    if (!el) return;
+    const parts = String(titleStr || '').split(/[｜|]/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      el.innerHTML = `<span class="title-line">${esc(parts[0])}</span><span class="title-line title-line-sub">${esc(parts.slice(1).join('｜'))}</span>`;
+    } else {
+      el.innerHTML = `<span class="title-line">${esc(titleStr)}</span>`;
+    }
+  }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -173,8 +182,8 @@
       driveMemoryFolderUrl: '',
       sheetUrl: '',
       settings: {
-        '活動標題': '2027 雙城信班小學同學會｜全員集結協作中心',
-        '活動副標': '目標：全班報到完成',
+        '活動標題': '2027 雙城信班小學同學會｜全班動員令',
+        '活動副標': '目標：全班大合照',
         '目標日期暫定': '2027 農曆大年初三～初五（投票中）',
         'LINE群組連結': '',
         '最新公告': '👀 目前為展示模式（皆為虛構範例資料）。你可以切換右上角「☀️ 淡色／🌙 暗色」、試用上線簽到、投票初三～初五日期或上傳回憶錄照片！'
@@ -447,9 +456,10 @@
     const s = state.data.settings || {};
     const title = s['活動標題'] || CFG.APP_TITLE;
     document.title = title;
-    $('#app-title').textContent = title;
-    $('#current-user-name').textContent = state.nickname || '同學';
-    $('#sync-time').textContent = `同步：${state.data.syncedAt || formatNow()}`;
+    renderSplitTitle($('#app-title'), title);
+    renderSplitTitle($('#auth-title'), title);
+    setText('#current-user-name', state.nickname || '同學');
+    setText('#sync-time', `同步：${state.data.syncedAt || formatNow()}`);
 
     const pill = $('#mode-pill');
     if (state.mode === 'demo') {
