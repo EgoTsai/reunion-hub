@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229w" />
+  <link rel="stylesheet" href="style.css?v=20261229x" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -129,15 +129,19 @@
           </div>
         </div>
 
-        <!-- 🖍️ 班級留言板（對全班說的話，最新 3 則預設置頂顯示） -->
+        <!-- 🖍️ 班級留言板（給全班同學的一句話，每頁最新 5 則，支援 < > 換頁） -->
         <div id="class-board" class="class-board">
           <div class="class-board-head">
             <div class="class-board-title-wrap">
               <h3 class="serif">🖍️ 班級留言板</h3>
-              <span id="class-board-sub" class="class-board-sub">對全班說的話</span>
+              <span id="class-board-sub" class="class-board-sub">給全班同學的一句話</span>
             </div>
             <div class="class-board-actions">
-              <button type="button" id="btn-board-toggle-all" class="btn btn-xs class-board-btn hidden">展開全部</button>
+              <div id="class-board-pager" class="class-board-pager" aria-label="留言換頁">
+                <button type="button" id="btn-board-prev" class="class-board-page-btn" title="上一頁" aria-label="上一頁">‹</button>
+                <span id="class-board-page-info" class="class-board-page-info mono">1 / 1</span>
+                <button type="button" id="btn-board-next" class="class-board-page-btn" title="下一頁" aria-label="下一頁">›</button>
+              </div>
               <button type="button" id="btn-board-write" class="btn btn-xs class-board-write-btn">✍️ 寫留言</button>
             </div>
           </div>
@@ -427,8 +431,8 @@
         </div>
 
         <div class="form-group">
-          <label for="ci-note">對全班說的話（會顯示在首頁「班級留言板」）</label>
-          <textarea id="ci-note" rows="3" placeholder="好久不見大家！對全班喊一句話吧..."></textarea>
+          <label for="ci-note">給全班同學的一句話（會顯示在首頁「班級留言板」）</label>
+          <textarea id="ci-note" rows="3" placeholder="好久不見大家！留一句話給全班同學吧..."></textarea>
         </div>
 
         <div class="modal-footer">
@@ -717,7 +721,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229w"></script>
-  <script src="app.js?v=20261229w"></script>
+  <script src="config.js?v=20261229x"></script>
+  <script src="app.js?v=20261229x"></script>
 </body>
 </html>
