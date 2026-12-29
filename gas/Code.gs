@@ -420,50 +420,68 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
   }
 
   try {
-    // 1. 展開 Google Maps 短網址（maps.app.goo.gl / goo.gl/maps）
-    if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(finalUrl)) {
+    // 1. 展開 Google Maps 短網址（maps.app.goo.gl / goo.gl/maps，最多追蹤 3 次跳轉）
+    for (let hop = 0; hop < 3; hop++) {
+      if (!/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\//i.test(finalUrl)) break;
       const r0 = UrlFetchApp.fetch(finalUrl, {
         followRedirects: false,
         muteHttpExceptions: true,
         headers: { 'Accept-Language': 'zh-TW,zh;q=0.9' }
       });
-      const loc = r0.getHeaders()['Location'] || r0.getHeaders()['location'];
-      if (loc) finalUrl = loc;
+      const hdrs = r0.getHeaders() || {};
+      const loc = hdrs['Location'] || hdrs['location'];
+      if (!loc) break;
+      finalUrl = String(loc).trim();
     }
 
-    // 2. 從展開後的 /maps/place/<名稱>/ 擷取精確店名
-    const pm = finalUrl.match(/\/maps\/place\/([^/@?]+)/i);
+    // 2. 從展開後的 /maps/place/<名稱>/ 或 ?q=<名稱> 擷取精確店名
+    const pm = finalUrl.match(/\/maps\/place\/([^/@?]+)/i) || finalUrl.match(/[?&](?:q|query)=([^&]+)/i);
     if (pm && pm[1]) {
       const decoded = decodeURIComponent(pm[1].replace(/\+/g, ' ')).trim();
-      if (decoded && (!name || name === 'Google Maps 推薦餐廳')) {
+      if (decoded && !/^-?\d+\.\d+,\s*-?\d+\.\d+$/.test(decoded) && (!name || name === 'Google Maps 推薦餐廳')) {
         name = decoded;
       }
     }
 
-    // 3. 嘗試讀取 og:title（店名 · 地址）與 og:description（評分 · 菜系分類）
-    const resp = UrlFetchApp.fetch(finalUrl, {
-      followRedirects: true,
-      muteHttpExceptions: true,
-      headers: {
-        'User-Agent': 'facebookexternalhit/1.1',
-        'Accept-Language': 'zh-TW,zh;q=0.9'
+    // 3. 用 Apps Script 內建 Google Maps 服務反查精確中文地址（免 API Key）
+    if (!area) {
+      const pinMatch = finalUrl.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || finalUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (pinMatch) {
+        try {
+          const geo = Maps.newGeocoder().setLanguage('zh-TW').reverseGeocode(parseFloat(pinMatch[1]), parseFloat(pinMatch[2]));
+          if (geo && geo.status === 'OK' && geo.results && geo.results.length > 0) {
+            area = String(geo.results[0].formatted_address || '').replace(/^台灣/, '').trim();
+          }
+        } catch (_) {}
       }
-    });
-    const html = resp.getContentText('UTF-8') || '';
-    const ogTitle = (html.match(/<meta[^>]+(?:property|itemprop)="og:title"[^>]+content="([^"]+)"/i) ||
-                     html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
-    const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
-                    html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
+    }
 
-    if (ogTitle && ogTitle !== 'Google Maps') {
-      const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
-      const parts = cleanTitle.split(/\s*[·・]\s*/);
-      if (parts[0] && (!name || name === 'Google Maps 推薦餐廳')) name = parts[0].trim();
-      if (parts.length > 1 && !area) area = parts.slice(1).join(' ').trim();
-    }
-    if (ogDesc && !/Find local businesses/i.test(ogDesc)) {
-      cuisine = ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
-    }
+    // 4. 額外嘗試讀取 og:title（店名 · 地址）與 og:description（評分 · 菜系分類）
+    try {
+      const resp = UrlFetchApp.fetch(finalUrl, {
+        followRedirects: true,
+        muteHttpExceptions: true,
+        headers: {
+          'User-Agent': 'facebookexternalhit/1.1',
+          'Accept-Language': 'zh-TW,zh;q=0.9'
+        }
+      });
+      const html = resp.getContentText('UTF-8') || '';
+      const ogTitle = (html.match(/<meta[^>]+(?:property|itemprop)="og:title"[^>]+content="([^"]+)"/i) ||
+                       html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
+      const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
+                      html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
+
+      if (ogTitle && ogTitle !== 'Google Maps' && ogTitle !== 'Google 地圖') {
+        const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+        const parts = cleanTitle.split(/\s*[·・]\s*/);
+        if (parts[0] && (!name || name === 'Google Maps 推薦餐廳')) name = parts[0].trim();
+        if (parts.length > 1 && !area) area = parts.slice(1).join(' ').trim();
+      }
+      if (ogDesc && !/Find local businesses|尋找本地商家/i.test(ogDesc)) {
+        cuisine = ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
+      }
+    } catch (_) {}
   } catch (_) {}
 
   return {
