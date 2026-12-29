@@ -498,7 +498,6 @@
     renderMemories();
     renderRestaurants();
     renderDates();
-    renderFiles();
   }
 
   function renderHeader() {
@@ -621,15 +620,6 @@
       $('#focus-restaurant').textContent = `目前有 ${sortedRest.length} 家候選餐廳，等你來投票`;
     } else {
       $('#focus-restaurant').textContent = '尚無推薦餐廳';
-    }
-
-    // Keep Drive folder shortcut ONLY inside the Files tab
-    const filesDriveBtn = $('#btn-open-drive-folder');
-    if (d.driveUploadFolderUrl) {
-      filesDriveBtn.href = d.driveUploadFolderUrl;
-      filesDriveBtn.classList.remove('hidden');
-    } else {
-      filesDriveBtn.classList.add('hidden');
     }
 
     // Overview memory preview (latest 3)
@@ -928,37 +918,6 @@
             </button>
           </div>
         </article>`;
-    }).join('');
-  }
-
-  function renderFiles() {
-    const list = [...(state.data.files || [])].reverse();
-    const filtered = state.fileFilterCat === 'ALL' ? list : list.filter((f) => f.category === state.fileFilterCat);
-    const container = $('#files-list');
-
-    if (!filtered.length) {
-      container.innerHTML = `<div class="empty-state">目前沒有這個分類的雲端檔案</div>`;
-      return;
-    }
-
-    container.innerHTML = filtered.map((f) => {
-      const icon = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name) ? '🖼️'
-        : /\.pdf$/i.test(f.name) ? '📕'
-        : /\.(xlsx|xls|csv)$/i.test(f.name) ? '📊'
-        : '📄';
-      const url = safeUrl(f.driveUrl);
-      return `
-        <div class="file-row">
-          <div class="file-icon">${icon}</div>
-          <div class="file-main">
-            <div class="file-name">${esc(f.name)} <span class="meta-tag">${esc(f.category)}</span></div>
-            ${f.description ? `<div class="file-desc">${esc(f.description)}</div>` : ''}
-            <div class="file-meta">👤 ${esc(f.uploader)} ・ 🕒 ${esc(f.uploadedAt)}</div>
-          </div>
-          <div>
-            ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">☁️ 開啟雲端檔案 ↗</a>` : `<span class="muted-text">展示模式範例檔</span>`}
-          </div>
-        </div>`;
     }).join('');
   }
 
@@ -1717,58 +1676,6 @@
         }, '📅 已更新你的出席投票！');
       } catch (err) {
         toast('❌ 投票失敗：' + err.message, 'error');
-      }
-    });
-
-    // Cloud Files
-    $('#file-cat-filters').addEventListener('click', (e) => {
-      const b = e.target.closest('.cat-chip');
-      if (!b) return;
-      $$('#file-cat-filters .cat-chip').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      state.fileFilterCat = b.dataset.cat;
-      renderFiles();
-    });
-
-    $('#btn-open-upload-file').addEventListener('click', () => {
-      $('#form-file').reset();
-      openModal('modal-file');
-    });
-
-    $('#form-file').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const file = $('#doc-file').files && $('#doc-file').files[0];
-      if (!file) { toast('請選擇檔案', 'error'); return; }
-      if (file.size > CFG.MAX_DOC_MB * 1024 * 1024) {
-        toast(`單檔超過 ${CFG.MAX_DOC_MB}MB，請改點「開啟雲端資料夾」直接上傳大檔！`, 'error');
-        return;
-      }
-      const btn = $('#btn-submit-file');
-      btn.disabled = true;
-      btn.textContent = '⏳ 正在上傳至 Google 雲端...';
-      try {
-        const encoded = await fileToBase64(file);
-        const payload = {
-          fileName: encoded.fileName,
-          mimeType: encoded.mimeType,
-          base64Data: encoded.base64Data,
-          category: $('#doc-category').value,
-          description: $('#doc-desc').value.trim(),
-          uploader: state.nickname
-        };
-        await mutate('uploadFile', payload, () => {
-          const id = 'F' + String(state.data.files.length + 1).padStart(2, '0');
-          state.data.files.push({
-            id, name: payload.fileName, category: payload.category, description: payload.description,
-            uploader: state.nickname, fileId: 'demo-' + Date.now(), driveUrl: '', uploadedAt: formatNow()
-          });
-        }, '☁️ 檔案已上傳至雲端硬碟！');
-        closeModal('modal-file');
-      } catch (err) {
-        toast('❌ 上傳失敗：' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '⬆️ 上傳到雲端硬碟';
       }
     });
 

@@ -1573,10 +1573,10 @@ html, body {
   .user-pill { padding: 6px 10px; font-size: 0.82rem; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .checkin-banner-text, .hero-top > div { min-width: 0; max-width: 100%; }
 
-  /* 啟用手機專屬底部固定導覽列 */
+  /* 啟用手機專屬底部固定導覽列（5大功能） */
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     position: fixed;
     left: 0;
     right: 0;

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229r" />
+  <link rel="stylesheet" href="style.css?v=20261229s" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -104,14 +104,13 @@
         </div>
       </div>
 
-      <!-- 六大功能頁籤（桌機／平板頂部列） -->
+      <!-- 五大功能頁籤（桌機／平板頂部列） -->
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
         <button class="nav-tab" data-tab="classmates">📋 通訊錄 <span id="badge-classmates" class="tab-badge">已簽 0</span></button>
         <button class="nav-tab" data-tab="memories">📸 回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
         <button class="nav-tab" data-tab="dates">📅 日期投票</button>
-        <button class="nav-tab" data-tab="files">☁️ 雲端資料</button>
       </nav>
     </header>
 
@@ -325,33 +324,9 @@
         </div>
         <div id="dates-grid" class="dates-grid"></div>
       </section>
-
-      <!-- 6. 雲端資料區 -->
-      <section id="tab-files" class="tab-panel">
-        <div class="panel-header">
-          <div>
-            <h2 class="serif">☁️ 雲端資料</h2>
-          </div>
-          <div class="panel-actions">
-            <a id="btn-open-drive-folder" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline hidden">📁 雲端資料夾</a>
-            <button id="btn-open-upload-file" class="btn btn-sm btn-primary">⬆️ 上傳檔案</button>
-          </div>
-        </div>
-
-        <div id="file-cat-filters" class="chip-group">
-          <button class="cat-chip active" data-cat="ALL">全部檔案</button>
-          <button class="cat-chip" data-cat="通訊錄">📋 通訊錄</button>
-          <button class="cat-chip" data-cat="畢業紀念冊">📘 畢業紀念冊</button>
-          <button class="cat-chip" data-cat="場勘餐廳">🍽️ 場勘餐廳</button>
-          <button class="cat-chip" data-cat="活動預算">💰 活動預算</button>
-          <button class="cat-chip" data-cat="其他資料">📎 其他資料</button>
-        </div>
-
-        <div id="files-list" class="files-list"></div>
-      </section>
     </main>
 
-    <!-- 手機版固定底部導覽列（大拇指好點擊、相容 iPhone 安全區域） -->
+    <!-- 手機版固定底部導覽列（5大核心功能，大拇指更好點） -->
     <nav class="mobile-bottom-nav" role="tablist" aria-label="手機主導覽">
       <button class="mnav-btn active" data-tab="overview">
         <span class="mnav-ico">📊</span>
@@ -374,10 +349,6 @@
       <button class="mnav-btn" data-tab="dates">
         <span class="mnav-ico">📅</span>
         <span class="mnav-lbl">日期</span>
-      </button>
-      <button class="mnav-btn" data-tab="files">
-        <span class="mnav-ico">☁️</span>
-        <span class="mnav-lbl">雲端</span>
       </button>
     </nav>
   </div>
@@ -675,41 +646,6 @@
     </div>
   </div>
 
-  <!-- 上傳雲端資料 Modal -->
-  <div id="modal-file" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop" data-close-modal="modal-file"></div>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="serif">☁️ 上傳檔案至同學會雲端資料夾</h3>
-        <button class="icon-close" data-close-modal="modal-file">✕</button>
-      </div>
-      <form id="form-file" class="modal-body">
-        <div class="form-group">
-          <label for="doc-file">選擇檔案（圖片 / PDF / 文件 / 試算表，單檔建議 8MB 內）*</label>
-          <input id="doc-file" type="file" required />
-        </div>
-        <div class="form-group">
-          <label for="doc-category">檔案分類</label>
-          <select id="doc-category">
-            <option value="通訊錄">📋 通訊錄</option>
-            <option value="畢業紀念冊">📘 畢業紀念冊</option>
-            <option value="場勘餐廳">🍽️ 場勘餐廳</option>
-            <option value="活動預算">💰 活動預算</option>
-            <option value="其他資料">📎 其他資料</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="doc-desc">檔案說明</label>
-          <textarea id="doc-desc" rows="2" placeholder="簡述檔案內容，方便大家查閱..."></textarea>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" data-close-modal="modal-file">取消</button>
-          <button type="submit" id="btn-submit-file" class="btn btn-primary">⬆️ 上傳到雲端硬碟</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- 新增待辦 Modal -->
   <div id="modal-task" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-task"></div>
@@ -775,7 +711,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229r"></script>
-  <script src="app.js?v=20261229r"></script>
+  <script src="config.js?v=20261229s"></script>
+  <script src="app.js?v=20261229s"></script>
 </body>
 </html>
