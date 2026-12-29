@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229v" />
+  <link rel="stylesheet" href="style.css?v=20261229w" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -302,17 +302,6 @@
           </div>
         </div>
 
-        <div id="memory-era-filters" class="chip-group">
-          <button class="era-chip active" data-era="ALL">✨ 全部回憶</button>
-          <button class="era-chip" data-era="雙城校園">🏫 雙城校園</button>
-          <button class="era-chip" data-era="國小時期">🎒 國小時期</button>
-          <button class="era-chip" data-era="畢業旅行">🚌 畢業旅行</button>
-          <button class="era-chip" data-era="運動會校慶">🏃 運動會校慶</button>
-          <button class="era-chip" data-era="泛黃紀念物">📜 泛黃紀念物</button>
-          <button class="era-chip" data-era="現在近況">😊 現在近況</button>
-          <button class="era-chip" data-era="其他回憶">💫 其他回憶</button>
-        </div>
-
         <div id="memories-wall" class="memories-wall"></div>
       </section>
 
@@ -580,7 +569,6 @@
         </div>
         <div class="lightbox-info">
           <div class="lb-era-row">
-            <span id="lb-era" class="pill pill-warm">國小時期</span>
             <span id="lb-meta" class="muted-text"></span>
           </div>
           <h3 id="lb-title" class="serif"></h3>
@@ -588,6 +576,7 @@
 
           <div class="lb-actions">
             <button id="lb-like-btn" class="btn btn-sm btn-like">👍 按讚 (<span id="lb-likes">0</span>)</button>
+            <button id="lb-delete-btn" type="button" class="btn btn-sm btn-danger-outline hidden">🗑️ 刪除照片</button>
           </div>
 
           <div class="lb-comments-section">
@@ -728,7 +717,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229v"></script>
-  <script src="app.js?v=20261229v"></script>
+  <script src="config.js?v=20261229w"></script>
+  <script src="app.js?v=20261229w"></script>
 </body>
 </html>

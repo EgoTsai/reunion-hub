@@ -160,6 +160,31 @@
       || null;
   }
 
+  function isAdminUser() {
+    const me = normalizeName(state.nickname);
+    if (!me || !state.data) return false;
+    const rawAdmins = String((state.data.settings || {})['總召集人'] || '');
+    const admins = rawAdmins.split(/[,，、/]+/).map(normalizeName).filter(Boolean);
+    return admins.some((a) => a === me || (me.length >= 2 && a.includes(me)) || (a.length >= 2 && me.includes(a)));
+  }
+
+  function canDeleteMemory(m) {
+    if (!m) return false;
+    const me = normalizeName(state.nickname);
+    if (!me) return false;
+    if (isAdminUser()) return true;
+    const up = normalizeName(m.uploader);
+    return Boolean(up && (up === me || (me.length >= 2 && up.includes(me)) || (up.length >= 2 && me.includes(up))));
+  }
+
+  function getDistinctMemoryStory(m) {
+    if (!m) return '';
+    const title = String(m.title || '').trim();
+    const story = String(m.story || '').trim();
+    if (!story || story === title) return '';
+    return story;
+  }
+
   function applyTheme(theme) {
     const next = theme === 'light' ? 'light' : 'dark';
     state.theme = next;
@@ -738,11 +763,10 @@
     if (!mems.length) {
       previewEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:24px;">還沒有回憶照片，快來上傳第一張吧！</div>`;
     } else {
-      previewEl.innerHTML = mems.map((m, idx) => {
+      previewEl.innerHTML = mems.map((m) => {
         const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
-        const rot = idx === 1 ? '1deg' : '-1deg';
         return `
-          <div class="mini-polaroid" style="transform:rotate(${rot})" data-open-memory="${esc(m.id)}">
+          <div class="mini-polaroid" data-open-memory="${esc(m.id)}">
             <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
             <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>載入中...</span></div>
             <div class="mini-polaroid-cap">${esc(m.title)}</div>
@@ -839,28 +863,29 @@
 
   function renderMemories() {
     const list = [...(state.data.memories || [])].reverse();
-    const filtered = state.memFilterEra === 'ALL' ? list : list.filter((m) => m.era === state.memFilterEra);
-    state.lightboxList = filtered;
+    state.lightboxList = list;
 
     const wall = $('#memories-wall');
-    if (!filtered.length) {
-      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個分類還沒有照片，點右上角「📷 上傳照片到回憶錄」成為第一位分享者！</div>`;
+    if (!list.length) {
+      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">還沒有回憶照片，點右上角「📷 上傳回憶照片」成為第一位分享者！</div>`;
       return;
     }
 
-    wall.innerHTML = filtered.map((m) => {
+    wall.innerHTML = list.map((m) => {
       const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
       const commentCount = (m.comments || []).length;
+      const storyText = getDistinctMemoryStory(m);
+      const canDel = canDeleteMemory(m);
       return `
         <article class="polaroid-card" data-open-memory="${esc(m.id)}">
           <div class="polaroid-photo-wrap">
-            <span class="polaroid-era-tag">${esc(m.era)}</span>
+            ${canDel ? `<button type="button" class="polaroid-delete-btn" data-delete-memory="${esc(m.id)}" title="刪除這張照片" aria-label="刪除這張照片">🗑️</button>` : ''}
             <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
             <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>讀取私密雲端照片...</span></div>
           </div>
           <div class="polaroid-body">
             <h3 class="polaroid-title serif">${esc(m.title)}</h3>
-            <p class="polaroid-story">${esc(m.story || '（點擊查看照片並留言回憶）')}</p>
+            ${storyText ? `<p class="polaroid-story">${esc(storyText)}</p>` : ''}
             <div class="polaroid-foot">
               <span>👤 ${esc(m.uploader)}・${esc(formatDisplayDate(m.uploadedAt))}</span>
               <span class="polaroid-stats">
@@ -872,7 +897,7 @@
         </article>`;
     }).join('');
 
-    filtered.forEach((m) => {
+    list.forEach((m) => {
       if (m.fileId && !state.photoCache.has(m.fileId)) {
         loadMemoryPhoto(m.fileId);
       }
@@ -1076,10 +1101,20 @@
   async function renderLightboxCurrent() {
     const m = state.lightboxList[state.lightboxIndex];
     if (!m) return;
-    setText('#lb-era', m.era);
     setText('#lb-meta', `👤 ${m.uploader}・${formatDisplayDate(m.uploadedAt)}`);
     setText('#lb-title', m.title);
-    setText('#lb-story', m.story || '');
+    const lbStory = $('#lb-story');
+    const distinctStory = getDistinctMemoryStory(m);
+    if (lbStory) {
+      lbStory.textContent = distinctStory;
+      lbStory.classList.toggle('hidden', !distinctStory);
+    }
+
+    const delBtn = $('#lb-delete-btn');
+    if (delBtn) {
+      delBtn.classList.toggle('hidden', !canDeleteMemory(m));
+      delBtn.disabled = false;
+    }
 
     const likeBtn = $('#lb-like-btn');
     if (likeBtn) {
@@ -1130,9 +1165,9 @@
     const list = state.lightboxList;
     if (!list.length) return;
     const m = list[state.slideshowIndex % list.length];
-    $('#ss-era').textContent = `${m.era} ・ 第 ${(state.slideshowIndex % list.length) + 1} / ${list.length} 張`;
+    $('#ss-era').textContent = `第 ${(state.slideshowIndex % list.length) + 1} / ${list.length} 張`;
     $('#ss-title').textContent = m.title;
-    $('#ss-story').textContent = m.story || '';
+    $('#ss-story').textContent = getDistinctMemoryStory(m);
     $('#ss-footer').textContent = `由 ${m.uploader} 分享 👍 ${m.likes || 0}`;
 
     let src = state.photoCache.get(m.fileId) || m.dataUrl || '';
@@ -1595,15 +1630,6 @@
     });
 
     // Memories
-    $('#memory-era-filters').addEventListener('click', (e) => {
-      const b = e.target.closest('.era-chip');
-      if (!b) return;
-      $$('#memory-era-filters .era-chip').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      state.memFilterEra = b.dataset.era;
-      renderMemories();
-    });
-
     $('#mem-file').addEventListener('change', (e) => {
       const files = e.target.files ? Array.from(e.target.files) : [];
       if (!files.length) return;
@@ -1642,7 +1668,7 @@
           const payload = {
             title: autoTitle,
             era: '國小時期',
-            story: noteText,
+            story: '',
             uploader: uploaderName,
             fileName: compressed.fileName,
             mimeType: compressed.mimeType,
@@ -1662,10 +1688,52 @@
       }
     });
 
+    async function handleDeleteMemory(memId, closeLightboxAfter = false) {
+      const target = (state.data && state.data.memories || []).find((x) => x.id === memId);
+      if (!target) return;
+      if (!canDeleteMemory(target)) {
+        toast('只有總召集人或照片上傳者可以刪除這張照片。', 'error');
+        return;
+      }
+      if (!confirm(`確定要刪除「${target.title}」這張照片嗎？刪除後將無法復原。`)) return;
+      try {
+        await mutate(
+          'deleteMemory',
+          { id: memId, actor: state.nickname },
+          () => {
+            state.data.memories = (state.data.memories || []).filter((x) => x.id !== memId);
+          },
+          '🗑️ 已刪除這張照片'
+        );
+        if (closeLightboxAfter) closeModal('modal-lightbox');
+      } catch (err) {
+        const msg = String(err && err.message ? err.message : err);
+        if (msg.includes('不支援的操作')) {
+          toast('❌ 後端尚未更新至最新版，請總召集人至 Apps Script 貼上新版程式碼並部署「新版本」即可啟用刪除功能！', 'error');
+        } else {
+          toast('❌ 刪除失敗：' + msg, 'error');
+        }
+      }
+    }
+
     document.body.addEventListener('click', (e) => {
+      const delCardBtn = e.target.closest('[data-delete-memory]');
+      if (delCardBtn) {
+        e.stopPropagation();
+        handleDeleteMemory(delCardBtn.dataset.deleteMemory, false);
+        return;
+      }
       const memCard = e.target.closest('[data-open-memory]');
       if (memCard) openLightboxById(memCard.dataset.openMemory);
     });
+
+    const lbDelBtn = $('#lb-delete-btn');
+    if (lbDelBtn) {
+      lbDelBtn.addEventListener('click', () => {
+        const m = state.lightboxList[state.lightboxIndex];
+        if (m) handleDeleteMemory(m.id, true);
+      });
+    }
 
     $('#lb-prev').addEventListener('click', () => {
       if (!state.lightboxList.length) return;

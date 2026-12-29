@@ -162,6 +162,9 @@ function doPost(e) {
       case 'commentMemory':
         result = commentMemory(payload);
         break;
+      case 'deleteMemory':
+        result = deleteMemory(payload);
+        break;
       case 'uploadFile':
         result = uploadFile(payload);
         break;
@@ -653,6 +656,57 @@ function commentMemory(p) {
   comments.push(entry);
   sheet.getRange(row, 9).setValue(JSON.stringify(comments));
   return { ok: true, id: p.id, comments: comments };
+}
+
+function normalizeNameGs(str) {
+  return String(str || '').replace(/\s+/g, '').replace(/[（(].*?[）)]/g, '').trim();
+}
+
+function deleteMemory(p) {
+  const ss = getSpreadsheet();
+  const sheet = ss.getSheetByName(SHEETS.MEMORIES);
+  const row = findRowById(sheet, p.id);
+  if (row < 0) return { ok: false, error: '找不到回憶照片：' + p.id };
+
+  const actor = normalizeNameGs(p.actor);
+  if (!actor) return { ok: false, error: '請先登入再刪除照片。' };
+
+  const uploader = normalizeNameGs(sheet.getRange(row, 5).getValue());
+  const fileId = String(sheet.getRange(row, 6).getValue() || '').trim();
+
+  // 讀取「進度總覽」設定中的「總召集人」名單
+  const admins = [];
+  const overviewSheet = ss.getSheetByName(SHEETS.OVERVIEW);
+  if (overviewSheet) {
+    const vals = overviewSheet.getRange('A16:B25').getValues();
+    vals.forEach(function(r) {
+      if (String(r[0] || '').trim() === '總召集人') {
+        String(r[1] || '').split(/[,，、/]+/).forEach(function(n) {
+          const norm = normalizeNameGs(n);
+          if (norm) admins.push(norm);
+        });
+      }
+    });
+  }
+
+  const isAdmin = admins.some(function(a) {
+    return a === actor || (actor.length >= 2 && a.indexOf(actor) >= 0) || (a.length >= 2 && actor.indexOf(a) >= 0);
+  });
+  const isUploader = uploader && (
+    uploader === actor ||
+    (actor.length >= 2 && uploader.indexOf(actor) >= 0) ||
+    (uploader.length >= 2 && actor.indexOf(uploader) >= 0)
+  );
+
+  if (!isAdmin && !isUploader) {
+    return { ok: false, error: '只有總召集人或照片上傳者可以刪除這張照片。' };
+  }
+
+  sheet.deleteRow(row);
+  if (fileId) {
+    try { DriveApp.getFileById(fileId).setTrashed(true); } catch (_) {}
+  }
+  return { ok: true, id: p.id };
 }
 
 function uploadFile(p) {
