@@ -232,7 +232,8 @@ function getAllData() {
       recommender: String(r[7] || '').trim(),
       reason: String(r[8] || '').trim(),
       votes: votesNum,
-      voters: voters
+      voters: voters,
+      photo: String(r[11] || '').trim()
     };
   });
 
@@ -349,6 +350,13 @@ function getAuthorizedPhoto(fileId) {
       if (r[0]) allowedIds[String(r[0]).trim()] = true;
     });
   }
+  const restSheet = ss.getSheetByName(SHEETS.RESTAURANTS);
+  if (restSheet && restSheet.getLastRow() >= 2 && restSheet.getLastColumn() >= 12) {
+    restSheet.getRange(2, 12, restSheet.getLastRow() - 1, 1).getValues().forEach(function(r) {
+      const v = String(r[0] || '').trim();
+      if (/^drive:/i.test(v)) allowedIds[v.replace(/^drive:/i, '').trim()] = true;
+    });
+  }
 
   if (!allowedIds[id]) {
     return { ok: false, error: '此檔案未登記在同學會清單中，拒絕存取。' };
@@ -413,10 +421,12 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
   let name = String(fallbackName || '').trim();
   let area = String(fallbackArea || '').trim();
   let cuisine = '';
+  let highlights = '';
+  let photo = '';
   let finalUrl = String(rawUrl || '').trim();
 
   if (!finalUrl || !/^https?:\/\//i.test(finalUrl)) {
-    return { name: name || '推薦餐廳', area: area, cuisine: cuisine, url: finalUrl };
+    return { name: name || '推薦餐廳', area: area, cuisine: cuisine, highlights: highlights, photo: photo, url: finalUrl };
   }
 
   try {
@@ -456,7 +466,7 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
       }
     }
 
-    // 4. 額外嘗試讀取 og:title（店名 · 地址）與 og:description（評分 · 菜系分類）
+    // 4. 額外嘗試讀取 og:title / og:description / og:image（餐廳實景圖）
     try {
       const resp = UrlFetchApp.fetch(finalUrl, {
         followRedirects: true,
@@ -471,6 +481,8 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
                        html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
       const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
                       html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
+      const ogImg = (html.match(/<meta[^>]+(?:property|itemprop)="og:image"[^>]+content="([^"]+)"/i) ||
+                     html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:image"/i) || [])[1] || '';
 
       if (ogTitle && ogTitle !== 'Google Maps' && ogTitle !== 'Google 地圖') {
         const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
@@ -480,6 +492,10 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
       }
       if (ogDesc && !/Find local businesses|尋找本地商家/i.test(ogDesc)) {
         cuisine = ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
+        if (/自助餐|buffet|吃到飽/i.test(cuisine)) highlights = '吃到飽';
+      }
+      if (ogImg && !/staticmap/i.test(ogImg)) {
+        photo = ogImg.replace(/&amp;/g, '&').trim();
       }
     } catch (_) {}
   } catch (_) {}
@@ -488,6 +504,8 @@ function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
     name: name || 'Google Maps 推薦餐廳',
     area: area,
     cuisine: cuisine,
+    highlights: highlights,
+    photo: photo,
     url: String(rawUrl || finalUrl).trim()
   };
 }
@@ -505,12 +523,13 @@ function addRestaurant(p) {
     meta.area || String(p.area || '').trim(),
     meta.cuisine || String(p.cuisine || '').trim(),
     String(p.budget || '').trim(),
-    String(p.transit || '').trim(),
+    String(p.transit || meta.highlights || '').trim(),
     meta.url,
     recommender,
     String(p.reason || '').trim(),
     initialVoters.length,
-    initialVoters.join(', ')
+    initialVoters.join(', '),
+    String(p.photo || meta.photo || '').trim()
   ]);
   return { ok: true, id: id, resolved: meta };
 }

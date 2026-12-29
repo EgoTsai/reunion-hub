@@ -1387,6 +1387,43 @@ html, body {
   font-size: 0.79rem;
 }
 .rest-reason { font-size: 0.88rem; color: var(--text); margin: 0; }
+.rest-photo-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: var(--polaroid-photo-bg);
+}
+.rest-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+.rest-photo-wrap:hover img {
+  transform: scale(1.02);
+}
+.rest-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rest-highlight-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
 .rest-map-embed {
   width: 100%;
   height: 155px;

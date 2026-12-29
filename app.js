@@ -914,6 +914,27 @@
     return { name, area, url };
   }
 
+  function resolveRestaurantPhotoInfo(r) {
+    const rawPhoto = String(r.photo || '').trim();
+    if (/^drive:/i.test(rawPhoto)) {
+      return { driveFileId: rawPhoto.replace(/^drive:/i, '').trim(), directUrl: '' };
+    }
+    if (/^https?:\/\//i.test(rawPhoto)) {
+      return { driveFileId: '', directUrl: rawPhoto };
+    }
+    const files = (state.data && state.data.files) || [];
+    const matched = files.find((f) => {
+      const desc = String(f.description || '').trim();
+      const fname = String(f.name || '').trim();
+      return f.fileId && (
+        desc.includes(`REST:${r.id}`) ||
+        (f.category === '場勘餐廳' && r.id && fname.includes(`_${r.id}_`))
+      );
+    });
+    if (matched) return { driveFileId: matched.fileId, directUrl: '' };
+    return { driveFileId: '', directUrl: '' };
+  }
+
   function renderRestaurants() {
     const list = [...(state.data.restaurants || [])].sort((a, b) => (b.votes || 0) - (a.votes || 0));
     const maxVotes = list.length ? Math.max(...list.map((r) => r.votes || 0)) : 0;
@@ -924,6 +945,8 @@
       return;
     }
 
+    const driveIdsToLoad = [];
+
     grid.innerHTML = list.map((r) => {
       const isLeader = maxVotes > 0 && r.votes === maxVotes;
       const votedByMe = (r.voters || []).includes(state.nickname);
@@ -931,20 +954,47 @@
       const isPlaceholderTitle = !r.name || r.name === 'Google Maps 推薦餐廳' || r.name.includes('（範例）');
       const embedQuery = (!isPlaceholderTitle ? `${r.name} ${r.area || ''}`.trim() : '');
 
+      const photoInfo = resolveRestaurantPhotoInfo(r);
+      let middleVisualHtml = '';
+      if (photoInfo.driveFileId) {
+        const cached = state.photoCache.get(photoInfo.driveFileId) || '';
+        if (!cached) driveIdsToLoad.push(photoInfo.driveFileId);
+        middleVisualHtml = `
+          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener" title="點擊開啟 Google Maps 詳情">
+            <img data-photo-id="${esc(photoInfo.driveFileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(r.name)}" />
+            <div class="photo-placeholder ${cached ? 'hidden' : ''}">🍽️<span>載入餐廳照片...</span></div>
+          </a>`;
+      } else if (photoInfo.directUrl) {
+        middleVisualHtml = `
+          <a class="rest-photo-wrap" href="${esc(link || '#')}" target="_blank" rel="noopener" title="點擊開啟 Google Maps 詳情">
+            <img src="${esc(photoInfo.directUrl)}" referrerpolicy="no-referrer" alt="${esc(r.name)}" loading="lazy" />
+          </a>`;
+      } else if (embedQuery) {
+        middleVisualHtml = `<iframe class="rest-map-embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&hl=zh-TW&z=16&output=embed" title="${esc(r.name)} 地圖"></iframe>`;
+      }
+
+      const highlightTags = String(r.transit || '')
+        .split(/[・·、,，/｜|]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (r.budget) highlightTags.push(`💰 ${r.budget}`);
+
       return `
         <article class="rest-card ${isLeader ? 'is-leader' : ''}">
           <div class="rest-head">
             <h3 class="rest-title serif">${isLeader ? '🏆 ' : ''}${esc(r.name)}</h3>
             <span class="vote-pill mono">👍 ${r.votes || 0} 票</span>
           </div>
-          ${(r.area || r.cuisine || r.budget || r.transit) ? `
+          ${(r.area || r.cuisine) ? `
           <div class="rest-tags">
             ${r.area ? `<span class="meta-tag">📍 ${esc(r.area)}</span>` : ''}
             ${r.cuisine ? `<span class="meta-tag">⭐ ${esc(r.cuisine)}</span>` : ''}
-            ${r.budget ? `<span class="meta-tag">💰 ${esc(r.budget)}</span>` : ''}
-            ${r.transit ? `<span class="meta-tag">🚗 ${esc(r.transit)}</span>` : ''}
           </div>` : ''}
-          ${embedQuery ? `<iframe class="rest-map-embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&hl=zh-TW&z=16&output=embed" title="${esc(r.name)} 地圖"></iframe>` : ''}
+          ${middleVisualHtml}
+          ${highlightTags.length ? `
+          <div class="rest-highlights">
+            ${highlightTags.map((tag) => `<span class="rest-highlight-chip">✨ ${esc(tag)}</span>`).join('')}
+          </div>` : ''}
           ${r.reason ? `<p class="rest-reason">📝 ${esc(r.reason)} — <strong>${esc(r.recommender || '同學')}</strong></p>` : `<p class="muted-text" style="margin:0;">推薦人：${esc(r.recommender || '同學')}</p>`}
           <div class="voters-line">投票支持：${(r.voters || []).length ? esc(r.voters.join('、')) : '尚無人投票'}</div>
           <div class="rest-foot">
@@ -957,6 +1007,8 @@
           </div>
         </article>`;
     }).join('');
+
+    driveIdsToLoad.forEach((fid) => loadMemoryPhoto(fid));
   }
 
   function renderDates() {
