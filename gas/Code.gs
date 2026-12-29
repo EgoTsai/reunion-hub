@@ -166,6 +166,8 @@ function doPost(e) {
         result = deleteMemory(payload);
         break;
       case 'uploadFile':
+        result = uploadFile(payload);
+        break;
       case 'addTask':
       case 'updateTask':
       case 'updateSettings':
@@ -704,19 +706,26 @@ function deleteMemory(p) {
 }
 
 function uploadFile(p) {
-  if (!p.base64Data) return { ok: false, error: '請選擇要上傳的檔案。' };
-  const folder = DriveApp.getFolderById(CONFIG.UPLOAD_FOLDER_ID);
-  const mimeType = String(p.mimeType || 'application/octet-stream');
-  const safeName = String(p.fileName || ('file_' + Date.now())).replace(/[\\/:*?"<>|]/g, '_');
-  const bytes = Utilities.base64Decode(p.base64Data);
-  const blob = Utilities.newBlob(bytes, mimeType, safeName);
-  const file = folder.createFile(blob);
-
   const sheet = getSpreadsheet().getSheetByName(SHEETS.FILES);
   const id = nextCode(sheet, 'F');
   const now = formatNow();
-  const driveUrl = file.getUrl();
-  const fileId = file.getId();
+  const extUrl = String(p.externalUrl || '').trim();
+
+  let fileId = '';
+  let driveUrl = extUrl;
+  let safeName = String(p.fileName || (extUrl ? '線上文件連結' : ('file_' + Date.now()))).replace(/[\\/:*?"<>|]/g, '_');
+
+  if (p.base64Data) {
+    const folder = DriveApp.getFolderById(CONFIG.UPLOAD_FOLDER_ID);
+    const mimeType = String(p.mimeType || 'application/octet-stream');
+    const bytes = Utilities.base64Decode(p.base64Data);
+    const blob = Utilities.newBlob(bytes, mimeType, safeName);
+    const file = folder.createFile(blob);
+    fileId = file.getId();
+    if (!driveUrl) driveUrl = file.getUrl();
+  } else if (!extUrl) {
+    return { ok: false, error: '請選擇要上傳的檔案，或貼上雲端文件連結。' };
+  }
 
   sheet.appendRow([
     id,
@@ -729,7 +738,7 @@ function uploadFile(p) {
     now
   ]);
 
-  return { ok: true, id: id, fileId: fileId, driveUrl: driveUrl, uploadedAt: now };
+  return { ok: true, id: id, uploadedAt: now };
 }
 
 function addTask(p) {

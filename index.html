@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229z6" />
+  <link rel="stylesheet" href="style.css?v=20261229z7" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -99,6 +99,7 @@
         <div class="topbar-actions">
           <button id="btn-open-checkin" class="btn btn-sm btn-primary desktop-only-btn">✍️ 上線簽到</button>
           <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary desktop-only-btn">📌 上傳照片</button>
+          <button id="btn-quick-upload-doc" class="btn btn-sm btn-outline desktop-only-btn">📁 上傳資料</button>
           <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 <span class="hide-xs">邀請同學</span></button>
           <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
           <button id="btn-theme-toggle" class="btn btn-sm btn-outline" data-toggle-theme="1" title="切換暗色（藍黑高對比）／淡色（暖色調）">🌙 暗色</button>
@@ -130,6 +131,7 @@
           <div class="checkin-banner-actions">
             <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到</button>
             <button id="btn-banner-upload-mem" class="btn btn-outline">📌 上傳照片到佈告欄</button>
+            <button id="btn-banner-upload-doc" class="btn btn-outline">📁 上傳資料</button>
           </div>
         </div>
 
@@ -649,6 +651,52 @@
     </div>
   </div>
 
+  <!-- 上傳資料檔案／Google Doc Modal（直傳總召集人雲端歸檔，不公開於前台） -->
+  <div id="modal-upload-doc" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-upload-doc"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h3 class="serif">📁 上傳資料給總召集人</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-upload-doc" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
+        <button class="icon-close" data-close-modal="modal-upload-doc">✕</button>
+      </div>
+      <form id="form-upload-doc" class="modal-body">
+        <div class="upload-dropzone" id="doc-dropzone">
+          <input id="doc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.jpg,.jpeg,.png,.webp,application/pdf,image/*" />
+          <div id="doc-preview-empty" class="dropzone-placeholder">
+            <span class="dropzone-icon">📄</span>
+            <strong>點此選擇檔案（Word / PDF / Excel / 圖片，8MB 內）</strong>
+          </div>
+          <div id="doc-file-selected" class="doc-selected-pill hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="doc-link">或貼上 Google Doc／雲端文件連結（選填）</label>
+          <input id="doc-link" type="url" placeholder="例如：https://docs.google.com/document/d/..." />
+        </div>
+
+        <div class="form-group">
+          <label for="doc-note">資料名稱或附註（選填）</label>
+          <input id="doc-note" type="text" placeholder="例如：畢業紀念冊掃描、名單整理..." />
+        </div>
+
+        <div class="muted-text" style="font-size:0.83rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>👤 自動署名：<strong id="doc-auto-uploader">同學</strong></span>
+          <span>🔒 直傳總召集人雲端歸檔，不公開顯示</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-upload-doc">取消</button>
+          <button type="submit" id="btn-submit-doc" class="btn btn-primary">☁️ 確認上傳</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 分享邀請同學 Modal -->
   <div id="modal-invite" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-invite"></div>
@@ -675,7 +723,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229z6"></script>
-  <script src="app.js?v=20261229z6"></script>
+  <script src="config.js?v=20261229z7"></script>
+  <script src="app.js?v=20261229z7"></script>
 </body>
 </html>

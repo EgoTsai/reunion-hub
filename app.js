@@ -597,6 +597,24 @@
     openModal('modal-memory');
   }
 
+  function openUploadDocModal() {
+    const form = $('#form-upload-doc');
+    if (form) form.reset();
+    setText('#doc-auto-uploader', state.nickname || '同學');
+    const emptyEl = $('#doc-preview-empty');
+    const selEl = $('#doc-file-selected');
+    if (emptyEl) emptyEl.classList.remove('hidden');
+    if (selEl) { selEl.textContent = ''; selEl.classList.add('hidden'); }
+    openModal('modal-upload-doc');
+  }
+
+  function textToBase64Utf8(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+
   // ---------- Rendering ----------
   function renderAll() {
     if (!state.data) return;
@@ -1438,10 +1456,96 @@
       }
     });
 
-    // Quick upload memory triggers
+    // Quick upload memory & document triggers
     $('#btn-quick-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-banner-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-open-upload-memory').addEventListener('click', openUploadMemoryModal);
+
+    const quickDocBtn = $('#btn-quick-upload-doc');
+    if (quickDocBtn) quickDocBtn.addEventListener('click', openUploadDocModal);
+    const bannerDocBtn = $('#btn-banner-upload-doc');
+    if (bannerDocBtn) bannerDocBtn.addEventListener('click', openUploadDocModal);
+
+    const docFileInput = $('#doc-file');
+    if (docFileInput) {
+      docFileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        const emptyEl = $('#doc-preview-empty');
+        const selEl = $('#doc-file-selected');
+        if (!f) {
+          if (emptyEl) emptyEl.classList.remove('hidden');
+          if (selEl) selEl.classList.add('hidden');
+          return;
+        }
+        const mb = (f.size / (1024 * 1024)).toFixed(2);
+        if (emptyEl) emptyEl.classList.add('hidden');
+        if (selEl) {
+          selEl.textContent = `📄 ${f.name}（${mb} MB）`;
+          selEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    const docForm = $('#form-upload-doc');
+    if (docForm) {
+      docForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const file = $('#doc-file').files && $('#doc-file').files[0];
+        const link = ($('#doc-link').value || '').trim();
+        const note = ($('#doc-note').value || '').trim();
+
+        if (!file && !link) {
+          toast('請選擇檔案，或貼上 Google Doc／雲端連結！', 'error');
+          return;
+        }
+        if (file && file.size > (CFG.MAX_DOC_MB || 8) * 1024 * 1024) {
+          toast(`檔案太大囉！單檔上限 ${CFG.MAX_DOC_MB || 8} MB，大檔建議改貼 Google 雲端連結。`, 'error');
+          return;
+        }
+
+        const btn = $('#btn-submit-doc');
+        btn.disabled = true;
+        btn.textContent = '⏳ 上傳中...';
+        const uploaderName = state.nickname || '同學';
+
+        try {
+          let payload;
+          if (file) {
+            const encoded = await fileToBase64(file);
+            const desc = [note, link ? `連結：${link}` : ''].filter(Boolean).join('｜');
+            payload = {
+              fileName: encoded.fileName,
+              mimeType: encoded.mimeType,
+              base64Data: encoded.base64Data,
+              category: '同學提供資料',
+              description: desc,
+              externalUrl: link,
+              uploader: uploaderName
+            };
+          } else {
+            const safeLabel = (note || 'Google文件連結').replace(/[\\/:*?"<>|]/g, '_');
+            const shortcutBody = `[InternetShortcut]\r\nURL=${link}\r\n; 說明：${note || '同學分享連結'}\r\n; 上傳者：${uploaderName}\r\n`;
+            payload = {
+              fileName: `${safeLabel}.url`,
+              mimeType: 'text/plain',
+              base64Data: textToBase64Utf8(shortcutBody),
+              category: '線上文件連結',
+              description: [note, link].filter(Boolean).join('｜'),
+              externalUrl: link,
+              uploader: uploaderName
+            };
+          }
+          await apiPost('uploadFile', payload);
+          toast('📁 資料已成功傳送給總召集人歸檔！', 'success');
+          closeModal('modal-upload-doc');
+        } catch (err) {
+          toast('❌ 上傳失敗：' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '☁️ 確認上傳';
+        }
+      });
+    }
 
     // Share invite link modal（極簡 3 行，附帶 ?openExternalBrowser=1 讓 LINE 以外部瀏覽器開啟）
     $('#btn-share-invite').addEventListener('click', () => {

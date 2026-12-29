@@ -1983,6 +1983,18 @@ html, body {
 .dropzone-placeholder strong { color: var(--accent); }
 .dropzone-icon { font-size: 2rem; }
 .dropzone-preview { max-height: 200px; max-width: 100%; border-radius: 8px; object-fit: contain; }
+.doc-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.88rem;
+  word-break: break-all;
+}
 
 /* Modals */
 .modal {
