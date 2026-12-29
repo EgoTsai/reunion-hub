@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>信班小學同學會｜全員集結協作中心</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 全域 Toast 提示 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- 鎖定／登入畫面（未驗證前不顯示任何個資） -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-badge">🏫 小學同學會專屬協作基地</div>
+      <h1 id="auth-title" class="serif">信班小學同學會｜全員集結協作中心</h1>
+      <p id="auth-subtitle" class="auth-sub">目標：湊齊當年信班每一位同學，一起重溫童年時光！</p>
+
+      <div id="auth-api-notice" class="notice-box hidden">
+        <strong>⚙️ 尚未連結 Google 雲端後端</strong>
+        <p>請貼上你部署好的 Google Apps Script 網址，或先點下方「體驗展示模式」預覽完整功能。</p>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-nickname">你的姓名或綽號（用於認領聯繫、投票與上傳署名）</label>
+          <input id="login-nickname" type="text" placeholder="例如：小蔡、小明" required autocomplete="name" />
+        </div>
+
+        <div id="api-url-group" class="form-group">
+          <label for="login-api-url">
+            Google Apps Script 網址（僅首次連線需填入）
+            <button type="button" id="toggle-api-help" class="link-btn">怎麼取得？</button>
+          </label>
+          <input id="login-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          <div id="api-help-box" class="help-box hidden">
+            1. 開啟「小學同學會籌備協作總表」→「擴充功能」→「Apps Script」<br/>
+            2. 貼上後端程式碼 → 右上角「部署」→「新增部署作業」→ 選「網頁應用程式」<br/>
+            3. 執行身分選「我」、誰可以存取選「所有人」，複製產生的 <code>/exec</code> 網址貼入此處即可。
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="login-passcode">籌備通關密語（保護同學通訊錄個資）</label>
+          <input id="login-passcode" type="password" placeholder="請輸入籌備小組共用密語" required />
+        </div>
+
+        <div id="auth-error" class="error-msg hidden"></div>
+
+        <div class="auth-actions">
+          <button type="submit" id="btn-login" class="btn btn-primary btn-lg">🔓 進入協作基地</button>
+          <button type="button" id="btn-demo" class="btn btn-outline">👀 先看體驗展示模式（範本假資料）</button>
+        </div>
+      </form>
+
+      <div class="auth-footer">
+        🛡️ 隱私保護架構：本網站程式碼託管於 GitHub，<strong>不含任何同學個資</strong>；所有名單與回憶照片皆安全儲存於你的私人 Google 雲端。
+      </div>
+    </div>
+  </section>
+
+  <!-- 主應用程式介面 -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- 頂部導覽列 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-icon">🎒</span>
+          <div>
+            <h1 id="app-title" class="serif">信班小學同學會</h1>
+            <div class="brand-meta">
+              <span id="mode-pill" class="pill pill-live">☁️ 雲端同步</span>
+              <span id="sync-time" class="sync-time">尚未同步</span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
+          <button id="btn-refresh" class="btn btn-sm btn-ghost" title="重新同步最新雲端資料">🔄 同步</button>
+          <button id="btn-share-invite" class="btn btn-sm btn-secondary">🔗 邀請同學</button>
+          <button id="btn-logout" class="btn btn-sm btn-ghost" title="切換連線或登出">⚙️</button>
+        </div>
+      </div>
+
+      <!-- 六大功能頁籤 -->
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
+        <button class="nav-tab" data-tab="classmates">📋 同學通訊錄 <span id="badge-classmates" class="tab-badge">0/0</span></button>
+        <button class="nav-tab" data-tab="memories">📸 時光回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
+        <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
+        <button class="nav-tab" data-tab="dates">📅 日期投票</button>
+        <button class="nav-tab" data-tab="files">☁️ 雲端資料</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- Demo 模式提醒橫幅 -->
+      <div id="demo-banner" class="demo-banner hidden">
+        <div>
+          <strong>👀 目前為「體驗展示模式」（全假資料，操作僅暫存於本機瀏覽器）</strong>
+          <span>部署 Google Apps Script 後即可切換為真實雲端多人同步模式！</span>
+        </div>
+        <button id="btn-switch-live" class="btn btn-sm btn-primary">🔗 立即連結真實雲端</button>
+      </div>
+
+      <!-- 1. 進度總覽 -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-eyebrow">📢 籌備公告欄</div>
+              <h2 id="overview-subtitle" class="serif">目標：湊齊當年信班每一位同學，一起重溫童年時光！</h2>
+              <p id="overview-announcement" class="hero-announcement"></p>
+            </div>
+            <div class="hero-btns">
+              <a id="btn-line-group" href="#" target="_blank" rel="noopener" class="btn btn-line hidden">💬 加入 LINE 群組</a>
+              <button id="btn-edit-settings" class="btn btn-sm btn-light">✏️ 編輯公告設定</button>
+            </div>
+          </div>
+
+          <div class="progress-hero">
+            <div class="progress-header">
+              <span class="progress-label">🎯 全員集結進度</span>
+              <span class="progress-nums">
+                <strong id="kpi-found" class="mono">0</strong> / <span id="kpi-total" class="mono">0</span> 位已聯繫上
+                （<span id="kpi-percent" class="mono">0%</span>）
+              </span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box kpi-confirmed">
+                <div class="kpi-val mono" id="kpi-confirmed">0</div>
+                <div class="kpi-lbl">🎉 已確認出席</div>
+              </div>
+              <div class="kpi-box kpi-contacted">
+                <div class="kpi-val mono" id="kpi-contacted">0</div>
+                <div class="kpi-lbl">✅ 已聯繫上</div>
+              </div>
+              <div class="kpi-box kpi-searching">
+                <div class="kpi-val mono" id="kpi-searching">0</div>
+                <div class="kpi-lbl">🔍 尋找中</div>
+              </div>
+              <div class="kpi-box kpi-pending">
+                <div class="kpi-val mono" id="kpi-pending">0</div>
+                <div class="kpi-lbl">📞 尚未聯繫</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="overview-grid">
+          <!-- 快速現況卡片 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="serif">🧭 目前籌備焦點</h3>
+            </div>
+            <div class="focus-list">
+              <div class="focus-item">
+                <span class="focus-icon">📅</span>
+                <div>
+                  <div class="focus-label">暫定目標日期 / 最高票時段</div>
+                  <div id="focus-date" class="focus-value">尚無投票</div>
+                </div>
+                <button class="btn btn-xs btn-outline" data-goto="dates">去投票</button>
+              </div>
+              <div class="focus-item">
+                <span class="focus-icon">🍽️</span>
+                <div>
+                  <div class="focus-label">目前最受歡迎餐廳</div>
+                  <div id="focus-restaurant" class="focus-value">尚無投票</div>
+                </div>
+                <button class="btn btn-xs btn-outline" data-goto="restaurants">看餐廳</button>
+              </div>
+              <div class="focus-item">
+                <span class="focus-icon">📍</span>
+                <div>
+                  <div class="focus-label">活動預估區域</div>
+                  <div id="focus-area" class="focus-value">新北市新店區</div>
+                </div>
+              </div>
+              <div class="focus-item">
+                <span class="focus-icon">☁️</span>
+                <div>
+                  <div class="focus-label">雲端協作總表與資料夾</div>
+                  <div class="focus-links">
+                    <a id="link-sheet-direct" href="#" target="_blank" rel="noopener" class="chip-link hidden">📊 開啟 Google 試算表</a>
+                    <a id="link-drive-direct" href="#" target="_blank" rel="noopener" class="chip-link hidden">📁 開啟雲端資料夾</a>
+                    <span id="link-demo-hint" class="muted-text">連線雲端後顯示直達連結</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 最新時光回憶預覽 -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="serif">📸 最新時光回憶錄</h3>
+              <button class="btn btn-xs btn-primary" data-goto="memories">進入回憶相簿 →</button>
+            </div>
+            <div id="overview-memory-preview" class="mini-memory-grid"></div>
+          </div>
+        </div>
+
+        <!-- 籌備待辦清單 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="serif">✅ 籌備進度與待辦清單</h3>
+              <p class="card-sub">點擊狀態標籤即可快速切換「未開始 → 進行中 → 已完成」</p>
+            </div>
+            <button id="btn-open-add-task" class="btn btn-sm btn-primary">＋ 新增待辦</button>
+          </div>
+          <div id="tasks-list" class="tasks-list"></div>
+        </div>
+      </section>
+
+      <!-- 2. 同學通訊錄 -->
+      <section id="tab-classmates" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif">📋 信班同學通訊錄與尋人進度</h2>
+            <p class="panel-sub">表上市話已自動完成 1998 年台北 7 碼升 8 碼（前加 2），手機點擊號碼即可直接撥打。</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-toggle-script" class="btn btn-sm btn-outline">📞 撥打防詐騙小抄</button>
+            <button id="btn-open-add-classmate" class="btn btn-sm btn-primary">＋ 新增補漏同學</button>
+          </div>
+        </div>
+
+        <!-- 防詐騙通話話術小抄 -->
+        <div id="call-script-card" class="tip-card hidden">
+          <div class="tip-title">📞 撥打老家市話「零尷尬防詐騙」開場白小抄</div>
+          <p>「您好，請問這裡是 <strong>〇〇〇</strong> 同學的家嗎？打擾了！我叫 <strong>[你的名字]</strong>，是 〇〇 以前國小信班的同學，我們幾個同學最近翻到舊通訊錄想辦同學會，想問一下 〇〇 方便聯絡嗎？您可以記下我的電話或 LINE ID，讓 〇〇 有空再主動加我就好，謝謝阿姨／叔叔！」</p>
+          <div class="tip-note">💡 小技巧：先從「同條街巷」開始打（如富貴街、如意街、安康路355巷），找到 1 位往往就知道鄰居同學一家去了哪裡！</div>
+        </div>
+
+        <!-- 搜尋與篩選列 -->
+        <div class="filter-bar">
+          <input id="classmate-search" type="search" class="search-input" placeholder="🔍 搜尋姓名、街名（如富貴街、如意街）、電話或備註..." />
+          <div id="status-filters" class="chip-group">
+            <button class="filter-chip active" data-status="ALL">全部</button>
+            <button class="filter-chip" data-status="未聯繫">📞 未聯繫</button>
+            <button class="filter-chip" data-status="尋找中">🔍 尋找中</button>
+            <button class="filter-chip" data-status="已聯繫">✅ 已聯繫</button>
+            <button class="filter-chip" data-status="已確認出席">🎉 已確認出席</button>
+            <button class="filter-chip" data-status="無法出席">😢 無法出席</button>
+            <button class="filter-chip" data-status="MINE">🙋 我認領的</button>
+          </div>
+          <div id="street-filters" class="chip-group chip-group-subtle">
+            <span class="chip-label">地緣快篩：</span>
+            <button class="street-chip active" data-street="">不限街道</button>
+            <button class="street-chip" data-street="安康路">安康路</button>
+            <button class="street-chip" data-street="富貴街">富貴街</button>
+            <button class="street-chip" data-street="如意街">如意街</button>
+            <button class="street-chip" data-street="安泰路">安泰路</button>
+            <button class="street-chip" data-street="北宜路">北宜路</button>
+          </div>
+        </div>
+
+        <div id="classmates-grid" class="classmates-grid"></div>
+      </section>
+
+      <!-- 3. 時光回憶錄 -->
+      <section id="tab-memories" class="tab-panel">
+        <div class="panel-header memory-hero-bar">
+          <div>
+            <h2 class="serif">📸 信班時光回憶錄</h2>
+            <p class="panel-sub">上傳珍藏的國小照片、畢業旅行、泛黃聯絡簿或現在的近況合照，同學會當天還能直接「幻燈片大螢幕播放」！</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-start-slideshow" class="btn btn-sm btn-secondary">🎬 懷舊幻燈片播放</button>
+            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳回憶照片</button>
+          </div>
+        </div>
+
+        <div id="memory-era-filters" class="chip-group">
+          <button class="era-chip active" data-era="ALL">✨ 全部回憶</button>
+          <button class="era-chip" data-era="國小時期">🎒 國小時期</button>
+          <button class="era-chip" data-era="畢業旅行">🚌 畢業旅行</button>
+          <button class="era-chip" data-era="運動會校慶">🏃 運動會校慶</button>
+          <button class="era-chip" data-era="泛黃紀念物">📜 泛黃紀念物</button>
+          <button class="era-chip" data-era="現在近況">😊 現在近況</button>
+          <button class="era-chip" data-era="其他回憶">💫 其他回憶</button>
+        </div>
+
+        <div id="memories-wall" class="memories-wall"></div>
+      </section>
+
+      <!-- 4. 餐廳推薦 -->
+      <section id="tab-restaurants" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif">🍽️ 同學會餐廳推薦與投票</h2>
+            <p class="panel-sub">歡迎推薦適合 20～30 人聚會聊天、好停車或近捷運站的包廂餐廳，每人可複選按讚支持！</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-open-add-restaurant" class="btn btn-sm btn-primary">＋ 推薦一家餐廳</button>
+          </div>
+        </div>
+        <div id="restaurants-grid" class="cards-grid"></div>
+      </section>
+
+      <!-- 5. 日期時間投票 -->
+      <section id="tab-dates" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif">📅 同學會日期與時段投票</h2>
+            <p class="panel-sub">點選每個候選時段的「我可以」或「不方便」，系統自動統計最多人有空的黃金日期！</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-open-add-date" class="btn btn-sm btn-primary">＋ 提議新日期</button>
+          </div>
+        </div>
+        <div id="dates-grid" class="dates-grid"></div>
+      </section>
+
+      <!-- 6. 雲端資料區 -->
+      <section id="tab-files" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif">☁️ 雲端共用資料與檔案上傳</h2>
+            <p class="panel-sub">集中存放畢業紀念冊掃描檔、場勘菜單、預算表與各式資料，上傳後直接安全歸檔於私人 Google 雲端硬碟。</p>
+          </div>
+          <div class="panel-actions">
+            <a id="btn-open-drive-folder" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline hidden">📁 開啟雲端資料夾（傳大檔）</a>
+            <button id="btn-open-upload-file" class="btn btn-sm btn-primary">⬆️ 上傳檔案至雲端</button>
+          </div>
+        </div>
+
+        <div id="file-cat-filters" class="chip-group">
+          <button class="cat-chip active" data-cat="ALL">全部檔案</button>
+          <button class="cat-chip" data-cat="通訊錄">📋 通訊錄</button>
+          <button class="cat-chip" data-cat="畢業紀念冊">📘 畢業紀念冊</button>
+          <button class="cat-chip" data-cat="場勘餐廳">🍽️ 場勘餐廳</button>
+          <button class="cat-chip" data-cat="活動預算">💰 活動預算</button>
+          <button class="cat-chip" data-cat="其他資料">📎 其他資料</button>
+        </div>
+
+        <div id="files-list" class="files-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========== Modals 互動彈窗 ========== -->
+
+  <!-- 編輯 / 新增同學 Modal -->
+  <div id="modal-classmate" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-classmate"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-classmate-title" class="serif">編輯同學資料</h3>
+        <button class="icon-close" data-close-modal="modal-classmate">✕</button>
+      </div>
+      <form id="form-classmate" class="modal-body">
+        <input type="hidden" id="cm-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cm-name">姓名 *</label>
+            <input id="cm-name" type="text" required />
+          </div>
+          <div class="form-group">
+            <label for="cm-status">聯絡狀態</label>
+            <select id="cm-status">
+              <option value="未聯繫">📞 未聯繫</option>
+              <option value="尋找中">🔍 尋找中</option>
+              <option value="已聯繫">✅ 已聯繫</option>
+              <option value="已確認出席">🎉 已確認出席</option>
+              <option value="無法出席">😢 無法出席</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cm-phone8">升碼 8 碼市話</label>
+            <input id="cm-phone8" type="tel" placeholder="02-2215-xxxx" />
+          </div>
+          <div class="form-group">
+            <label for="cm-phone7">原始 7 碼（留存參考）</label>
+            <input id="cm-phone7" type="text" placeholder="215xxxx" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cm-address">現代化地址</label>
+          <input id="cm-address" type="text" placeholder="新北市新店區..." />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cm-contact">最新手機 / LINE ID</label>
+            <input id="cm-contact" type="text" placeholder="找到後填寫，方便群組聯繫" />
+          </div>
+          <div class="form-group">
+            <label for="cm-owner">認領負責聯繫人</label>
+            <input id="cm-owner" type="text" placeholder="填寫負責跟進的同學名字" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="cm-note">備註（鄰居線索、通話紀錄、家眷人數、飲食習慣）</label>
+          <textarea id="cm-note" rows="3" placeholder="例如：1/5 撥通媽媽接的，已留電話請對方回撥..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-classmate">取消</button>
+          <button type="submit" class="btn btn-primary">💾 儲存更新</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 上傳回憶照片 Modal -->
+  <div id="modal-memory" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-memory"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">📷 上傳照片到「時光回憶錄」</h3>
+        <button class="icon-close" data-close-modal="modal-memory">✕</button>
+      </div>
+      <form id="form-memory" class="modal-body">
+        <div class="upload-dropzone" id="memory-dropzone">
+          <input id="mem-file" type="file" accept="image/*" required />
+          <div id="mem-preview-empty" class="dropzone-placeholder">
+            <span class="dropzone-icon">🖼️</span>
+            <strong>點此選擇或拖曳老照片 / 合照</strong>
+            <span>支援手機相簿 JPG / PNG / WebP（將自動最佳化大小並存入雲端）</span>
+          </div>
+          <img id="mem-preview-img" class="dropzone-preview hidden" alt="預覽照片" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mem-title">照片標題 *</label>
+            <input id="mem-title" type="text" placeholder="例如：六年級畢業旅行九族合照" required />
+          </div>
+          <div class="form-group">
+            <label for="mem-era">年代時期</label>
+            <select id="mem-era">
+              <option value="國小時期">🎒 國小時期</option>
+              <option value="畢業旅行">🚌 畢業旅行</option>
+              <option value="運動會校慶">🏃 運動會校慶</option>
+              <option value="泛黃紀念物">📜 泛黃紀念物</option>
+              <option value="現在近況">😊 現在近況</option>
+              <option value="其他回憶">💫 其他回憶</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="mem-story">這張照片的故事（當時發生什麼事？照片裡有誰？）</label>
+          <textarea id="mem-story" rows="3" placeholder="寫一段話喚起大家的童年記憶..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-memory">取消</button>
+          <button type="submit" id="btn-submit-memory" class="btn btn-primary">☁️ 上傳至時光回憶錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 回憶照片 Lightbox 檢視＋留言 Modal -->
+  <div id="modal-lightbox" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-lightbox"></div>
+    <div class="modal-dialog modal-lightbox-dialog">
+      <button class="icon-close lightbox-close" data-close-modal="modal-lightbox">✕</button>
+      <div class="lightbox-grid">
+        <div class="lightbox-media">
+          <button id="lb-prev" class="lb-nav lb-prev" title="上一張">‹</button>
+          <img id="lb-img" src="" alt="" />
+          <button id="lb-next" class="lb-nav lb-next" title="下一張">›</button>
+        </div>
+        <div class="lightbox-info">
+          <div class="lb-era-row">
+            <span id="lb-era" class="pill pill-warm">國小時期</span>
+            <span id="lb-meta" class="muted-text"></span>
+          </div>
+          <h3 id="lb-title" class="serif"></h3>
+          <p id="lb-story" class="lb-story"></p>
+
+          <div class="lb-actions">
+            <button id="lb-like-btn" class="btn btn-sm btn-heart">❤️ 懷念一下 (<span id="lb-likes">0</span>)</button>
+            <a id="lb-drive-link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline hidden">☁️ 雲端原圖</a>
+          </div>
+
+          <div class="lb-comments-section">
+            <h4>💬 同學懷舊留言</h4>
+            <div id="lb-comments-list" class="lb-comments-list"></div>
+            <form id="form-memory-comment" class="comment-form">
+              <input id="lb-comment-input" type="text" placeholder="留言寫下你的回憶..." required />
+              <button type="submit" class="btn btn-sm btn-primary">送出</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 懷舊幻燈片全螢幕播放 -->
+  <div id="slideshow-overlay" class="slideshow-overlay hidden">
+    <div class="slideshow-topbar">
+      <div class="slideshow-title serif">🎬 信班時光回憶錄・放映中</div>
+      <div class="slideshow-controls">
+        <button id="ss-toggle-play" class="btn btn-sm btn-light">⏸️ 暫停</button>
+        <button id="ss-close" class="btn btn-sm btn-danger">✕ 結束播放</button>
+      </div>
+    </div>
+    <div class="slideshow-stage">
+      <button id="ss-prev" class="lb-nav lb-prev">‹</button>
+      <figure class="slideshow-frame">
+        <img id="ss-img" src="" alt="" />
+        <figcaption>
+          <div id="ss-era" class="ss-era"></div>
+          <h2 id="ss-title" class="serif"></h2>
+          <p id="ss-story"></p>
+          <div id="ss-footer" class="ss-footer"></div>
+        </figcaption>
+      </figure>
+      <button id="ss-next" class="lb-nav lb-next">›</button>
+    </div>
+  </div>
+
+  <!-- 新增餐廳 Modal -->
+  <div id="modal-restaurant" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-restaurant"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">🍽️ 推薦同學會餐廳</h3>
+        <button class="icon-close" data-close-modal="modal-restaurant">✕</button>
+      </div>
+      <form id="form-restaurant" class="modal-body">
+        <div class="form-group">
+          <label for="rest-name">餐廳名稱 *</label>
+          <input id="rest-name" type="text" placeholder="例如：新店某某台菜餐廳" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rest-area">區域位置</label>
+            <input id="rest-area" type="text" placeholder="例如：捷運大坪林站／安坑" />
+          </div>
+          <div class="form-group">
+            <label for="rest-cuisine">菜系特色</label>
+            <input id="rest-cuisine" type="text" placeholder="例如：中式合菜、義式、吃到飽" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="rest-budget">人均預算</label>
+            <input id="rest-budget" type="text" placeholder="例如：NT$ 600–800" />
+          </div>
+          <div class="form-group">
+            <label for="rest-transit">包廂／停車／捷運</label>
+            <input id="rest-transit" type="text" placeholder="例如：有30人包廂、附停車場" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="rest-url">Google Maps 或介紹連結（選填）</label>
+          <input id="rest-url" type="url" placeholder="https://maps.app.goo.gl/..." />
+        </div>
+        <div class="form-group">
+          <label for="rest-reason">推薦理由</label>
+          <textarea id="rest-reason" rows="2" placeholder="好吃、好聊天、適合帶小孩..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-restaurant">取消</button>
+          <button type="submit" class="btn btn-primary">👍 新增並投它一票</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增日期 Modal -->
+  <div id="modal-date" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-date"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">📅 提議同學會日期時段</h3>
+        <button class="icon-close" data-close-modal="modal-date">✕</button>
+      </div>
+      <form id="form-date" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date-picker">日期 *</label>
+            <input id="date-picker" type="date" required />
+          </div>
+          <div class="form-group">
+            <label for="date-slot">時段 *</label>
+            <select id="date-slot">
+              <option value="中午 12:00">☀️ 中午 12:00（午宴）</option>
+              <option value="下午茶 14:30">☕ 下午茶 14:30</option>
+              <option value="晚上 18:00">🌙 晚上 18:00（晚宴）</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="date-note">備註說明</label>
+          <input id="date-note" type="text" placeholder="例如：連假後週末、大家比較好安排" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-date">取消</button>
+          <button type="submit" class="btn btn-primary">➕ 加入候選投票</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 上傳雲端資料 Modal -->
+  <div id="modal-file" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-file"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">☁️ 上傳檔案至同學會雲端資料夾</h3>
+        <button class="icon-close" data-close-modal="modal-file">✕</button>
+      </div>
+      <form id="form-file" class="modal-body">
+        <div class="form-group">
+          <label for="doc-file">選擇檔案（圖片 / PDF / 文件 / 試算表，單檔建議 8MB 內）*</label>
+          <input id="doc-file" type="file" required />
+        </div>
+        <div class="form-group">
+          <label for="doc-category">檔案分類</label>
+          <select id="doc-category">
+            <option value="通訊錄">📋 通訊錄</option>
+            <option value="畢業紀念冊">📘 畢業紀念冊</option>
+            <option value="場勘餐廳">🍽️ 場勘餐廳</option>
+            <option value="活動預算">💰 活動預算</option>
+            <option value="其他資料">📎 其他資料</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="doc-desc">檔案說明</label>
+          <textarea id="doc-desc" rows="2" placeholder="簡述檔案內容，方便大家查閱..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-file">取消</button>
+          <button type="submit" id="btn-submit-file" class="btn btn-primary">⬆️ 上傳到雲端硬碟</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增待辦 Modal -->
+  <div id="modal-task" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-task"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">✅ 新增籌備待辦事項</h3>
+        <button class="icon-close" data-close-modal="modal-task">✕</button>
+      </div>
+      <form id="form-task" class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-phase">籌備階段</label>
+            <select id="task-phase">
+              <option value="階段一：尋人">階段一：尋人</option>
+              <option value="階段二：定案">階段二：定案</option>
+              <option value="階段三：預訂">階段三：預訂</option>
+              <option value="階段四：活動日">階段四：活動日</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-due">目標日期</label>
+            <input id="task-due" type="date" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-title">待辦內容 *</label>
+          <input id="task-title" type="text" placeholder="例如：聯繫國小班導師確認是否能出席" required />
+        </div>
+        <div class="form-group">
+          <label for="task-owner">負責人</label>
+          <input id="task-owner" type="text" placeholder="例如：籌備小組" />
+        </div>
+        <div class="form-group">
+          <label for="task-note">備註</label>
+          <input id="task-note" type="text" placeholder="選填" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-task">取消</button>
+          <button type="submit" class="btn btn-primary">➕ 加入清單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 編輯公告設定 Modal -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-settings"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">✏️ 編輯活動公告與基本設定</h3>
+        <button class="icon-close" data-close-modal="modal-settings">✕</button>
+      </div>
+      <form id="form-settings" class="modal-body">
+        <div class="form-group">
+          <label for="set-title">活動標題</label>
+          <input id="set-title" type="text" required />
+        </div>
+        <div class="form-group">
+          <label for="set-subtitle">活動副標題</label>
+          <input id="set-subtitle" type="text" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="set-target-date">暫定日期說明</label>
+            <input id="set-target-date" type="text" />
+          </div>
+          <div class="form-group">
+            <label for="set-area">活動地點區域</label>
+            <input id="set-area" type="text" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="set-line">LINE 群組邀請連結（選填）</label>
+          <input id="set-line" type="url" placeholder="https://line.me/ti/g/..." />
+        </div>
+        <div class="form-group">
+          <label for="set-announcement">首頁最新公告</label>
+          <textarea id="set-announcement" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-settings">取消</button>
+          <button type="submit" class="btn btn-primary">💾 儲存公告</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 分享邀請同學 Modal -->
+  <div id="modal-invite" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-invite"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="serif">🔗 邀請同學加入協作基地</h3>
+        <button class="icon-close" data-close-modal="modal-invite">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="panel-sub">複製下方訊息貼到 LINE 給剛聯繫上的同學，對方點網址就會自動帶入連線設定，只需輸入姓名與通關密語即可共同協作！</p>
+        <div class="form-group">
+          <label for="invite-text">一鍵複製 LINE 邀請訊息</label>
+          <textarea id="invite-text" rows="6" readonly></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-invite">關閉</button>
+          <button type="button" id="btn-copy-invite" class="btn btn-primary">📋 複製邀請訊息</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

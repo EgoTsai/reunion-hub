@@ -1,0 +1,1515 @@
+(() => {
+  'use strict';
+
+  const CFG = window.REUNION_CONFIG || {
+    DEFAULT_API_URL: '',
+    APP_TITLE: '信班小學同學會｜全員集結協作中心',
+    APP_SUBTITLE: '目標：湊齊當年信班每一位同學，一起重溫童年時光！',
+    IMAGE_MAX_DIM: 1600,
+    IMAGE_QUALITY: 0.84,
+    MAX_DOC_MB: 8
+  };
+
+  const STORAGE_KEYS = {
+    API_URL: 'reunion_api_url',
+    PASSCODE: 'reunion_passcode',
+    NICKNAME: 'reunion_nickname',
+    DEMO_DATA: 'reunion_demo_data_v1'
+  };
+
+  const state = {
+    mode: 'live', // 'live' | 'demo'
+    apiUrl: '',
+    passcode: '',
+    nickname: '',
+    data: null,
+    activeTab: 'overview',
+    cmFilterStatus: 'ALL',
+    cmFilterStreet: '',
+    cmSearch: '',
+    memFilterEra: 'ALL',
+    fileFilterCat: 'ALL',
+    photoCache: new Map(), // fileId -> dataUrl
+    photoLoading: new Set(),
+    lightboxIndex: -1,
+    lightboxList: [],
+    slideshowTimer: null,
+    slideshowIndex: 0,
+    slideshowPlaying: true
+  };
+
+  // ---------- Helpers ----------
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(url) {
+    const u = String(url || '').trim();
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u)) return u;
+    return '';
+  }
+
+  function formatNow() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatWeekday(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return dateStr;
+    const days = ['日', '一', '二', '三', '四', '五', '六'];
+    return `${dateStr} (${days[d.getDay()]})`;
+  }
+
+  function toast(msg, type = 'info') {
+    const container = $('#toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : ''}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function parseHashApiUrl() {
+    const hash = window.location.hash || '';
+    const m = hash.match(/api=([^&]+)/);
+    if (m && m[1]) {
+      try {
+        const decoded = decodeURIComponent(m[1]).trim();
+        if (/^https:\/\/script\.google\.com\//i.test(decoded)) {
+          return decoded;
+        }
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  // ---------- Demo Mode Sample Data (100% Fictional, Zero PII) ----------
+  function makeSampleSvgPhoto(bg1, bg2, emoji, title, sub) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bg1}"/>
+          <stop offset="100%" stop-color="${bg2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="600" fill="url(#g)"/>
+      <rect x="34" y="34" width="732" height="532" rx="18" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-dasharray="10 8"/>
+      <text x="400" y="255" font-size="112" text-anchor="middle">${emoji}</text>
+      <text x="400" y="365" font-size="38" font-family="serif" font-weight="700" fill="#FFFFFF" text-anchor="middle">${title}</text>
+      <text x="400" y="420" font-size="22" font-family="sans-serif" fill="rgba(255,255,255,0.86)" text-anchor="middle">${sub}</text>
+    </svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function createDemoData() {
+    const saved = localStorage.getItem(STORAGE_KEYS.DEMO_DATA);
+    if (saved) {
+      try { return JSON.parse(saved); } catch (_) {}
+    }
+    const p1 = makeSampleSvgPhoto('#1E3A5F', '#3B6E8C', '🏫', '六年信班畢業大合照（範例）', '1990年代・母校操場榕樹下');
+    const p2 = makeSampleSvgPhoto('#9A3412', '#D97706', '🚌', '畢業旅行遊覽車合影（範例）', '大家一起唱卡拉OK的午後');
+    const p3 = makeSampleSvgPhoto('#065F46', '#2F7A5B', '📜', '泛黃的手寫通訊錄（範例）', '一切的起點！準備找齊所有人');
+
+    return {
+      syncedAt: formatNow() + ' (展示模式)',
+      driveUploadFolderUrl: '',
+      driveMemoryFolderUrl: '',
+      sheetUrl: '',
+      settings: {
+        '活動標題': '信班小學同學會｜全員集結協作中心（體驗展示）',
+        '活動副標': '目標：湊齊當年信班每一位同學，一起重溫童年時光！',
+        '目標日期暫定': '2027年3～4月（週末午宴投票中）',
+        '活動地點區域': '新北市新店區（大坪林／七張／安坑沿線）',
+        'LINE群組連結': '',
+        '最新公告': '👀 這是展示模式（皆為虛構範例資料）。你可以任意測試修改尋人狀態、上傳照片到「時光回憶錄」、投票餐廳與日期！'
+      },
+      classmates: [
+        { id: 'C01', name: '王小明（範例）', phone8: '02-2210-0001', phone7: '2100001', address: '新北市新店區富貴街範例1號', status: '已確認出席', contact: 'LINE: ming_demo', owner: '發起人', updatedBy: '發起人', note: '第一位歸隊的籌備夥伴！', updatedAt: '2026-12-29' },
+        { id: 'C02', name: '陳小華（範例）', phone8: '02-2215-0002', phone7: '2150002', address: '新北市新店區安康路三段範例2號', status: '已聯繫', contact: 'LINE: hua_demo', owner: '發起人', updatedBy: '發起人', note: '已加入小隊，幫忙找如意街鄰居', updatedAt: '2026-12-29' },
+        { id: 'C03', name: '林美玲（範例）', phone8: '02-2210-0003', phone7: '2100003', address: '新北市新店區如意街範例3號', status: '尋找中', contact: '', owner: '陳小華', updatedBy: '陳小華', note: '老家市話有撥通，長輩答應轉交 LINE', updatedAt: '2026-12-29' },
+        { id: 'C04', name: '張志豪（範例）', phone8: '02-2215-0004', phone7: '2150004', address: '新北市新店區安泰路範例4號', status: '未聯繫', contact: '', owner: '', updatedBy: '系統建檔', note: '歡迎點「我來聯繫」認領撥打升碼市話', updatedAt: '2026-12-29' },
+        { id: 'C05', name: '黃淑芬（範例）', phone8: '02-2217-0005', phone7: '2170005', address: '新北市新店區北宜路二段範例5號', status: '未聯繫', contact: '', owner: '', updatedBy: '系統建檔', note: '尚未聯絡', updatedAt: '2026-12-29' }
+      ],
+      restaurants: [
+        { id: 'R01', name: '新店大坪林合菜包廂餐廳（範例）', area: '捷運大坪林站', cuisine: '台菜合菜', budget: 'NT$ 650–850', transit: '獨立30人包廂、近捷運好停車', url: '', recommender: '王小明', reason: '圓桌好聊天、獨立空間還能投影播放時光回憶錄！', votes: 3, voters: ['王小明', '陳小華', '發起人'] },
+        { id: 'R02', name: '裕隆城／小碧潭聚餐餐廳（範例）', area: '捷運七張／小碧潭', cuisine: '義式／港點', budget: 'NT$ 700–1,000', transit: '商場地下室大型停車場', url: '', recommender: '陳小華', reason: '帶小朋友或長輩同行最方便，吃飽還能喝咖啡續攤', votes: 2, voters: ['陳小華', '發起人'] }
+      ],
+      dates: [
+        { id: 'D01', date: '2027-03-13 (六)', slot: '中午 12:00', note: '春季週末午宴', proposer: '籌備小組', yesCount: 3, yesList: ['發起人', '王小明', '陳小華'], noList: [] },
+        { id: 'D02', date: '2027-03-20 (六)', slot: '中午 12:00', note: '三月下旬週六', proposer: '籌備小組', yesCount: 2, yesList: ['發起人', '陳小華'], noList: ['王小明'] },
+        { id: 'D03', date: '2027-04-10 (六)', slot: '晚上 18:00', note: '清明連假後一週', proposer: '籌備小組', yesCount: 2, yesList: ['王小明', '發起人'], noList: [] }
+      ],
+      memories: [
+        { id: 'M01', title: '六年信班畢業大合照（範例）', era: '國小時期', story: '還記得拍照那天太陽超大，大家在榕樹下笑得超開心！上傳真實照片後就能取代這些範本喔。', uploader: '發起人', fileId: 'demo-p1', driveUrl: '', dataUrl: p1, likes: 5, comments: [{ author: '王小明', text: '天啊這張我居然還留著！', time: '2026-12-29 13:45' }], uploadedAt: '2026-12-29', note: '' },
+        { id: 'M02', title: '畢業旅行遊覽車大合唱（範例）', era: '畢業旅行', story: '沿路唱不停、零食整車傳著吃，絕對是最難忘的兩天一夜！', uploader: '王小明', fileId: 'demo-p2', driveUrl: '', dataUrl: p2, likes: 3, comments: [], uploadedAt: '2026-12-29', note: '' },
+        { id: 'M03', title: '泛黃的信班手寫通訊錄（範例）', era: '泛黃紀念物', story: '翻出這張老通訊錄的那一刻，就決定一定要把大家再聚在一起！', uploader: '陳小華', fileId: 'demo-p3', driveUrl: '', dataUrl: p3, likes: 4, comments: [], uploadedAt: '2026-12-29', note: '' }
+      ],
+      files: [
+        { id: 'F01', name: '信班原始通訊錄（範例）.jpg', category: '通訊錄', description: '原始手寫通訊錄高解析掃描檔', uploader: '發起人', fileId: 'demo-f1', driveUrl: '', uploadedAt: '2026-12-29' }
+      ],
+      tasks: [
+        { id: 'T01', phase: '階段一：尋人', title: '建立線上協作網站並數位化通訊錄', owner: '發起人', dueDate: '2026-12-29', status: '已完成', note: '已完成建檔' },
+        { id: 'T02', phase: '階段一：尋人', title: '邀已找到的 2 位同學加入協作基地分工打電話', owner: '籌備3人組', dueDate: '2027-01-05', status: '進行中', note: '優先聯絡同街巷鄰居' },
+        { id: 'T03', phase: '階段二：定案', title: '完成餐廳推薦與時間日期投票', owner: '全體同學', dueDate: '2027-02-20', status: '未開始', note: '' }
+      ]
+    };
+  }
+
+  function saveDemoData() {
+    if (state.mode === 'demo' && state.data) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DEMO_DATA, JSON.stringify(state.data));
+      } catch (_) {
+        // Ignore quota exceeded if user uploads huge images in demo mode
+      }
+    }
+  }
+
+  // ---------- API Communication (CORS-safe for Google Apps Script) ----------
+  async function apiGet(action, extraParams = {}) {
+    const qs = new URLSearchParams({
+      action,
+      token: state.passcode,
+      ...extraParams
+    });
+    const url = `${state.apiUrl}${state.apiUrl.includes('?') ? '&' : '?'}${qs.toString()}`;
+    const res = await fetch(url, { method: 'GET' });
+    if (!res.ok) throw new Error(`伺服器回應異常 (${res.status})`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '讀取失敗');
+    return json;
+  }
+
+  async function apiPost(action, payload) {
+    // 使用 text/plain 避免觸發 GAS 不支援的 CORS OPTIONS preflight
+    const res = await fetch(state.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        token: state.passcode,
+        action,
+        payload
+      })
+    });
+    if (!res.ok) throw new Error(`伺服器回應異常 (${res.status})`);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '寫入失敗');
+    return json;
+  }
+
+  async function syncAll(silent = false) {
+    if (state.mode === 'demo') {
+      state.data = createDemoData();
+      state.data.memories.forEach((m) => {
+        if (m.fileId && m.dataUrl) state.photoCache.set(m.fileId, m.dataUrl);
+      });
+      renderAll();
+      return;
+    }
+    const btn = $('#btn-refresh');
+    if (btn) btn.disabled = true;
+    try {
+      const data = await apiGet('all');
+      state.data = data;
+      renderAll();
+      if (!silent) toast('✅ 已同步最新 Google 雲端資料', 'success');
+    } catch (err) {
+      toast('❌ 同步失敗：' + err.message, 'error');
+      throw err;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ---------- Private Photo Loader (Secure GAS Proxy + Memory Cache) ----------
+  async function loadMemoryPhoto(fileId) {
+    if (!fileId) return '';
+    if (state.photoCache.has(fileId)) return state.photoCache.get(fileId);
+    if (state.mode === 'demo') {
+      const found = (state.data.memories || []).find((m) => m.fileId === fileId);
+      if (found && found.dataUrl) {
+        state.photoCache.set(fileId, found.dataUrl);
+        return found.dataUrl;
+      }
+      return '';
+    }
+    if (state.photoLoading.has(fileId)) return '';
+    state.photoLoading.add(fileId);
+    try {
+      const res = await apiGet('photo', { id: fileId });
+      if (res.dataUrl) {
+        state.photoCache.set(fileId, res.dataUrl);
+        // Update any visible img elements waiting for this fileId
+        $$(`img[data-photo-id="${CSS.escape(fileId)}"]`).forEach((img) => {
+          img.src = res.dataUrl;
+          img.classList.remove('hidden');
+          const ph = img.parentElement && img.parentElement.querySelector('.photo-placeholder');
+          if (ph) ph.classList.add('hidden');
+        });
+        return res.dataUrl;
+      }
+    } catch (err) {
+      console.warn('Photo load failed:', fileId, err);
+    } finally {
+      state.photoLoading.delete(fileId);
+    }
+    return '';
+  }
+
+  // ---------- Client-side Image Compression for Fast Upload ----------
+  function compressImage(file, maxDim = CFG.IMAGE_MAX_DIM, quality = CFG.IMAGE_QUALITY) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('無法讀取照片檔案'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('圖片格式無法解析，請改選 JPG / PNG 圖片'));
+        img.onload = () => {
+          let w = img.naturalWidth;
+          let h = img.naturalHeight;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          const base64Data = dataUrl.split(',')[1];
+          resolve({
+            dataUrl,
+            base64Data,
+            mimeType: 'image/jpeg',
+            fileName: (file.name || 'memory').replace(/\.[^.]+$/, '') + '.jpg'
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('讀取檔案失敗'));
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const idx = result.indexOf(',');
+        resolve({
+          base64Data: idx >= 0 ? result.slice(idx + 1) : result,
+          mimeType: file.type || 'application/octet-stream',
+          fileName: file.name || 'upload.bin'
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- Rendering ----------
+  function renderAll() {
+    if (!state.data) return;
+    renderHeader();
+    renderOverview();
+    renderClassmates();
+    renderMemories();
+    renderRestaurants();
+    renderDates();
+    renderFiles();
+  }
+
+  function renderHeader() {
+    const s = state.data.settings || {};
+    const title = s['活動標題'] || CFG.APP_TITLE;
+    document.title = title;
+    $('#app-title').textContent = title;
+    $('#current-user-name').textContent = state.nickname || '同學';
+    $('#sync-time').textContent = `同步：${state.data.syncedAt || formatNow()}`;
+
+    const pill = $('#mode-pill');
+    if (state.mode === 'demo') {
+      pill.textContent = '👀 展示模式';
+      pill.className = 'pill pill-demo';
+      $('#demo-banner').classList.remove('hidden');
+    } else {
+      pill.textContent = '☁️ 雲端同步';
+      pill.className = 'pill pill-live';
+      $('#demo-banner').classList.add('hidden');
+    }
+
+    const cm = state.data.classmates || [];
+    const found = cm.filter((c) => c.status === '已聯繫' || c.status === '已確認出席').length;
+    $('#badge-classmates').textContent = `${found}/${cm.length}`;
+    $('#badge-memories').textContent = String((state.data.memories || []).length);
+  }
+
+  function renderOverview() {
+    const d = state.data;
+    const s = d.settings || {};
+    $('#overview-subtitle').textContent = s['活動副標'] || CFG.APP_SUBTITLE;
+    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位信班同學一起分工找人、推薦餐廳與上傳老照片！';
+
+    const lineBtn = $('#btn-line-group');
+    const lineUrl = safeUrl(s['LINE群組連結']);
+    if (lineUrl) {
+      lineBtn.href = lineUrl;
+      lineBtn.classList.remove('hidden');
+    } else {
+      lineBtn.classList.add('hidden');
+    }
+
+    const cm = d.classmates || [];
+    const total = cm.length;
+    const confirmed = cm.filter((c) => c.status === '已確認出席').length;
+    const contacted = cm.filter((c) => c.status === '已聯繫').length;
+    const searching = cm.filter((c) => c.status === '尋找中').length;
+    const pending = cm.filter((c) => c.status === '未聯繫').length;
+    const found = confirmed + contacted;
+    const pct = total > 0 ? Math.round((found / total) * 100) : 0;
+
+    $('#kpi-found').textContent = String(found);
+    $('#kpi-total').textContent = String(total);
+    $('#kpi-percent').textContent = `${pct}%`;
+    $('#progress-fill').style.width = `${pct}%`;
+    $('#kpi-confirmed').textContent = String(confirmed);
+    $('#kpi-contacted').textContent = String(contacted);
+    $('#kpi-searching').textContent = String(searching);
+    $('#kpi-pending').textContent = String(pending);
+
+    // Top date
+    const sortedDates = [...(d.dates || [])].sort((a, b) => (b.yesCount || 0) - (a.yesCount || 0));
+    if (sortedDates.length && sortedDates[0].yesCount > 0) {
+      $('#focus-date').textContent = `${sortedDates[0].date} ${sortedDates[0].slot}（${sortedDates[0].yesCount} 人可出席）`;
+    } else {
+      $('#focus-date').textContent = s['目標日期暫定'] || '投票進行中';
+    }
+
+    // Top restaurant
+    const sortedRest = [...(d.restaurants || [])].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+    if (sortedRest.length && sortedRest[0].votes > 0) {
+      $('#focus-restaurant').textContent = `${sortedRest[0].name}（${sortedRest[0].votes} 票）`;
+    } else if (sortedRest.length) {
+      $('#focus-restaurant').textContent = `目前有 ${sortedRest.length} 家候選餐廳，等你來投票`;
+    } else {
+      $('#focus-restaurant').textContent = '尚無推薦餐廳';
+    }
+
+    $('#focus-area').textContent = s['活動地點區域'] || '新北市新店區';
+
+    // Direct Drive/Sheet links
+    const sheetA = $('#link-sheet-direct');
+    const driveA = $('#link-drive-direct');
+    const demoHint = $('#link-demo-hint');
+    if (d.sheetUrl || d.driveUploadFolderUrl) {
+      demoHint.classList.add('hidden');
+      if (d.sheetUrl) { sheetA.href = d.sheetUrl; sheetA.classList.remove('hidden'); }
+      if (d.driveUploadFolderUrl) {
+        driveA.href = d.driveUploadFolderUrl;
+        driveA.classList.remove('hidden');
+        const filesDriveBtn = $('#btn-open-drive-folder');
+        filesDriveBtn.href = d.driveUploadFolderUrl;
+        filesDriveBtn.classList.remove('hidden');
+      }
+    } else {
+      demoHint.classList.remove('hidden');
+      sheetA.classList.add('hidden');
+      driveA.classList.add('hidden');
+      $('#btn-open-drive-folder').classList.add('hidden');
+    }
+
+    // Overview memory preview (latest 3)
+    const mems = [...(d.memories || [])].reverse().slice(0, 3);
+    const previewEl = $('#overview-memory-preview');
+    if (!mems.length) {
+      previewEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:24px;">還沒有回憶照片，快來上傳第一張吧！</div>`;
+    } else {
+      previewEl.innerHTML = mems.map((m, idx) => {
+        const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
+        const rot = idx === 1 ? '1deg' : '-1deg';
+        return `
+          <div class="mini-polaroid" style="transform:rotate(${rot})" data-open-memory="${esc(m.id)}">
+            <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
+            <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>載入中...</span></div>
+            <div class="mini-polaroid-cap">${esc(m.title)}</div>
+          </div>`;
+      }).join('');
+      mems.forEach((m) => { if (m.fileId && !state.photoCache.has(m.fileId)) loadMemoryPhoto(m.fileId); });
+    }
+
+    // Tasks
+    const tasks = d.tasks || [];
+    const tasksEl = $('#tasks-list');
+    if (!tasks.length) {
+      tasksEl.innerHTML = '<div class="empty-state">目前沒有待辦事項</div>';
+    } else {
+      tasksEl.innerHTML = tasks.map((t) => {
+        const cls = t.status === '已完成' ? 'task-status-done' : t.status === '進行中' ? 'task-status-doing' : 'task-status-todo';
+        const icon = t.status === '已完成' ? '✅ ' : t.status === '進行中' ? '🔥 ' : '⬜ ';
+        return `
+          <div class="task-row ${t.status === '已完成' ? 'is-done' : ''}">
+            <button class="task-status-btn ${cls}" data-cycle-task="${esc(t.id)}" title="點擊切換狀態">${icon}${esc(t.status)}</button>
+            <div class="task-main">
+              <div class="task-phase">${esc(t.phase)}</div>
+              <div class="task-title">${esc(t.title)}</div>
+              ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
+            </div>
+            <div class="task-meta">
+              <div>👤 ${esc(t.owner || '籌備小組')}</div>
+              ${t.dueDate ? `<div class="mono">📅 ${esc(t.dueDate)}</div>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
+  function renderClassmates() {
+    const list = state.data.classmates || [];
+    const q = state.cmSearch.trim().toLowerCase();
+    const filtered = list.filter((c) => {
+      if (state.cmFilterStatus === 'MINE') {
+        if (!state.nickname || c.owner !== state.nickname) return false;
+      } else if (state.cmFilterStatus !== 'ALL' && c.status !== state.cmFilterStatus) {
+        return false;
+      }
+      if (state.cmFilterStreet && !(c.address || '').includes(state.cmFilterStreet)) {
+        return false;
+      }
+      if (q) {
+        const hay = `${c.id} ${c.name} ${c.phone8} ${c.phone7} ${c.address} ${c.contact} ${c.owner} ${c.note}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const grid = $('#classmates-grid');
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">找不到符合篩選條件的同學資料</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((c) => {
+      const dialDigits = (c.phone8 || '').replace(/[^\d]/g, '');
+      const mapQuery = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
+      const statuses = ['未聯繫', '尋找中', '已聯繫', '已確認出席', '無法出席'];
+      const options = statuses.map((st) => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('');
+
+      return `
+        <article class="cm-card">
+          <div class="cm-card-head">
+            <div class="cm-name-wrap">
+              <span class="cm-id mono">${esc(c.id)}</span>
+              <span class="cm-name">${esc(c.name)}</span>
+            </div>
+            <select class="status-select st-${esc(c.status)}" data-quick-status="${esc(c.id)}" aria-label="變更聯絡狀態">
+              ${options}
+            </select>
+          </div>
+          <div class="cm-info">
+            <div class="cm-row">
+              <span class="cm-row-icon">📞</span>
+              <div>
+                ${c.phone8
+                  ? `<a class="phone-link mono" href="tel:${esc(dialDigits)}">${esc(c.phone8)}</a> <button class="link-btn" data-copy="${esc(c.phone8)}">複製</button>${c.phone7 ? `<span class="muted-text">（原 ${esc(c.phone7)}）</span>` : ''}`
+                  : `<span class="muted-text">原表未留市話</span>`}
+              </div>
+            </div>
+            <div class="cm-row">
+              <span class="cm-row-icon">📍</span>
+              <div>
+                ${c.address
+                  ? `<a class="map-link" href="${esc(mapQuery)}" target="_blank" rel="noopener">${esc(c.address)} ↗</a>`
+                  : `<span class="muted-text">原表未留地址</span>`}
+              </div>
+            </div>
+            ${c.contact ? `
+            <div class="cm-row">
+              <span class="cm-row-icon">💬</span>
+              <div><strong>${esc(c.contact)}</strong></div>
+            </div>` : ''}
+            ${c.note ? `<div class="cm-note">📝 ${esc(c.note)}</div>` : ''}
+          </div>
+          <div class="cm-footer">
+            <span class="cm-owner">${c.owner ? `🙋 負責人：<strong>${esc(c.owner)}</strong>` : '尚未有人認領'}</span>
+            <div class="cm-actions">
+              ${c.owner !== state.nickname ? `<button class="btn btn-xs btn-outline" data-claim-cm="${esc(c.id)}">🙋 我來聯繫</button>` : ''}
+              <button class="btn btn-xs btn-primary" data-edit-cm="${esc(c.id)}">✏️ 編輯</button>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function renderMemories() {
+    const list = [...(state.data.memories || [])].reverse();
+    const filtered = state.memFilterEra === 'ALL' ? list : list.filter((m) => m.era === state.memFilterEra);
+    state.lightboxList = filtered;
+
+    const wall = $('#memories-wall');
+    if (!filtered.length) {
+      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個年代分類還沒有照片，點右上角「📷 上傳回憶照片」成為第一位分享者！</div>`;
+      return;
+    }
+
+    wall.innerHTML = filtered.map((m) => {
+      const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
+      const commentCount = (m.comments || []).length;
+      return `
+        <article class="polaroid-card" data-open-memory="${esc(m.id)}">
+          <div class="polaroid-photo-wrap">
+            <span class="polaroid-era-tag">${esc(m.era)}</span>
+            <img data-photo-id="${esc(m.fileId)}" src="${esc(cached)}" class="${cached ? '' : 'hidden'}" alt="${esc(m.title)}" />
+            <div class="photo-placeholder ${cached ? 'hidden' : ''}">📷<span>讀取私密雲端照片...</span></div>
+          </div>
+          <div class="polaroid-body">
+            <h3 class="polaroid-title serif">${esc(m.title)}</h3>
+            <p class="polaroid-story">${esc(m.story || '（點擊查看照片並留言回憶）')}</p>
+            <div class="polaroid-foot">
+              <span>👤 ${esc(m.uploader)}・${esc((m.uploadedAt || '').slice(0, 10))}</span>
+              <span class="polaroid-stats">
+                <span>❤️ ${m.likes || 0}</span>
+                <span>💬 ${commentCount}</span>
+              </span>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    filtered.forEach((m) => {
+      if (m.fileId && !state.photoCache.has(m.fileId)) {
+        loadMemoryPhoto(m.fileId);
+      }
+    });
+  }
+
+  function renderRestaurants() {
+    const list = [...(state.data.restaurants || [])].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+    const maxVotes = list.length ? Math.max(...list.map((r) => r.votes || 0)) : 0;
+    const grid = $('#restaurants-grid');
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">還沒有推薦餐廳，快來推薦第一家聚會好去處！</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((r) => {
+      const isLeader = maxVotes > 0 && r.votes === maxVotes;
+      const votedByMe = (r.voters || []).includes(state.nickname);
+      const link = safeUrl(r.url);
+      return `
+        <article class="rest-card ${isLeader ? 'is-leader' : ''}">
+          <div class="rest-head">
+            <h3 class="rest-title serif">${isLeader ? '🏆 ' : ''}${esc(r.name)}</h3>
+            <span class="vote-pill mono">👍 ${r.votes || 0} 票</span>
+          </div>
+          <div class="rest-tags">
+            ${r.area ? `<span class="meta-tag">📍 ${esc(r.area)}</span>` : ''}
+            ${r.cuisine ? `<span class="meta-tag">🍲 ${esc(r.cuisine)}</span>` : ''}
+            ${r.budget ? `<span class="meta-tag">💰 ${esc(r.budget)}</span>` : ''}
+            ${r.transit ? `<span class="meta-tag">🚗 ${esc(r.transit)}</span>` : ''}
+          </div>
+          ${r.reason ? `<p class="rest-reason">「${esc(r.reason)}」— <strong>${esc(r.recommender || '同學')}</strong></p>` : ''}
+          <div class="voters-line">投票支持：${(r.voters || []).length ? esc(r.voters.join('、')) : '尚無人投票'}</div>
+          <div class="rest-foot">
+            <div>
+              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">🗺️ 地圖／介紹 ↗</a>` : `<span class="muted-text">推薦人：${esc(r.recommender || '同學')}</span>`}
+            </div>
+            <button class="btn btn-sm ${votedByMe ? 'btn-secondary' : 'btn-primary'}" data-vote-rest="${esc(r.id)}">
+              ${votedByMe ? '✓ 已投這家（取消）' : '👍 投這家一票'}
+            </button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function renderDates() {
+    const list = state.data.dates || [];
+    const maxYes = list.length ? Math.max(...list.map((d) => d.yesCount || 0)) : 0;
+    const grid = $('#dates-grid');
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">尚無候選日期，點右上角提議第一個週末吧！</div>`;
+      return;
+    }
+
+    const totalRespondents = Math.max(1, maxYes, (state.data.classmates || []).filter((c) => c.status === '已聯繫' || c.status === '已確認出席').length);
+
+    grid.innerHTML = list.map((d) => {
+      const isLeader = maxYes > 0 && d.yesCount === maxYes;
+      const myYes = (d.yesList || []).includes(state.nickname);
+      const myNo = (d.noList || []).includes(state.nickname);
+      const barPct = Math.min(100, Math.round(((d.yesCount || 0) / totalRespondents) * 100));
+
+      return `
+        <article class="date-card ${isLeader ? 'is-leader' : ''}">
+          <div>
+            <div class="date-big mono">${isLeader ? '⭐ ' : ''}${esc(d.date)}</div>
+            <div class="date-slot">${esc(d.slot)}${d.note ? `・${esc(d.note)}` : ''}</div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:5px;">
+              <strong>✅ 可出席：${d.yesCount || 0} 人</strong>
+              <span class="muted-text">❌ 不方便：${(d.noList || []).length} 人</span>
+            </div>
+            <div class="date-bar-track"><div class="date-bar-fill" style="width:${barPct}%"></div></div>
+          </div>
+          <div class="voters-line">
+            <div>✅ ${d.yesList.length ? esc(d.yesList.join('、')) : '尚無人表態'}</div>
+            ${d.noList.length ? `<div>❌ ${esc(d.noList.join('、'))}</div>` : ''}
+          </div>
+          <div class="date-actions">
+            <button class="btn btn-sm btn-outline btn-vote-yes ${myYes ? 'active' : ''}" data-vote-date="${esc(d.id)}" data-choice="${myYes ? 'clear' : 'yes'}">
+              ${myYes ? '✓ 我可以' : '✅ 我可以'}
+            </button>
+            <button class="btn btn-sm btn-outline btn-vote-no ${myNo ? 'active' : ''}" data-vote-date="${esc(d.id)}" data-choice="${myNo ? 'clear' : 'no'}">
+              ${myNo ? '✓ 不方便' : '❌ 不方便'}
+            </button>
+          </div>
+        </article>`;
+    }).join('');
+  }
+
+  function renderFiles() {
+    const list = [...(state.data.files || [])].reverse();
+    const filtered = state.fileFilterCat === 'ALL' ? list : list.filter((f) => f.category === state.fileFilterCat);
+    const container = $('#files-list');
+
+    if (!filtered.length) {
+      container.innerHTML = `<div class="empty-state">目前沒有這個分類的雲端檔案</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map((f) => {
+      const icon = /\.(jpg|jpeg|png|webp|gif)$/i.test(f.name) ? '🖼️'
+        : /\.pdf$/i.test(f.name) ? '📕'
+        : /\.(xlsx|xls|csv)$/i.test(f.name) ? '📊'
+        : '📄';
+      const url = safeUrl(f.driveUrl);
+      return `
+        <div class="file-row">
+          <div class="file-icon">${icon}</div>
+          <div class="file-main">
+            <div class="file-name">${esc(f.name)} <span class="meta-tag">${esc(f.category)}</span></div>
+            ${f.description ? `<div class="file-desc">${esc(f.description)}</div>` : ''}
+            <div class="file-meta">👤 ${esc(f.uploader)} ・ 🕒 ${esc(f.uploadedAt)}</div>
+          </div>
+          <div>
+            ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-sm btn-outline">☁️ 開啟雲端檔案 ↗</a>` : `<span class="muted-text">展示模式範例檔</span>`}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ---------- Lightbox & Slideshow ----------
+  async function openLightboxById(memId) {
+    const allMems = [...(state.data.memories || [])].reverse();
+    const list = state.lightboxList.length ? state.lightboxList : allMems;
+    let idx = list.findIndex((m) => m.id === memId);
+    if (idx < 0) {
+      state.lightboxList = allMems;
+      idx = allMems.findIndex((m) => m.id === memId);
+    }
+    if (idx < 0) return;
+    state.lightboxIndex = idx;
+    await renderLightboxCurrent();
+    openModal('modal-lightbox');
+  }
+
+  async function renderLightboxCurrent() {
+    const m = state.lightboxList[state.lightboxIndex];
+    if (!m) return;
+    $('#lb-era').textContent = m.era;
+    $('#lb-meta').textContent = `👤 ${m.uploader}・${m.uploadedAt || ''}`;
+    $('#lb-title').textContent = m.title;
+    $('#lb-story').textContent = m.story || '（無文字故事）';
+    $('#lb-likes').textContent = String(m.likes || 0);
+
+    const driveA = $('#lb-drive-link');
+    const driveUrl = safeUrl(m.driveUrl);
+    if (driveUrl) { driveA.href = driveUrl; driveA.classList.remove('hidden'); }
+    else { driveA.classList.add('hidden'); }
+
+    const imgEl = $('#lb-img');
+    const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
+    imgEl.src = cached;
+    imgEl.alt = m.title;
+    if (!cached && m.fileId) {
+      const loaded = await loadMemoryPhoto(m.fileId);
+      if (loaded) imgEl.src = loaded;
+    }
+
+    const comments = m.comments || [];
+    const listEl = $('#lb-comments-list');
+    if (!comments.length) {
+      listEl.innerHTML = `<div class="muted-text" style="padding:6px 0;">還沒有同學留言，快寫下你的第一句童年回憶！</div>`;
+    } else {
+      listEl.innerHTML = comments.map((cm) => `
+        <div class="comment-item">
+          <strong>${esc(cm.author)}</strong><span class="comment-time">${esc(cm.time || '')}</span>
+          <div>${esc(cm.text)}</div>
+        </div>`).join('');
+    }
+  }
+
+  async function startSlideshow() {
+    const list = [...(state.data.memories || [])].reverse();
+    if (!list.length) {
+      toast('目前時光回憶錄還沒有照片喔！請先上傳照片。', 'error');
+      return;
+    }
+    state.lightboxList = list;
+    state.slideshowIndex = 0;
+    state.slideshowPlaying = true;
+    $('#ss-toggle-play').textContent = '⏸️ 暫停';
+    $('#slideshow-overlay').classList.remove('hidden');
+    await renderSlideshowFrame();
+    restartSlideshowTimer();
+  }
+
+  async function renderSlideshowFrame() {
+    const list = state.lightboxList;
+    if (!list.length) return;
+    const m = list[state.slideshowIndex % list.length];
+    $('#ss-era').textContent = `${m.era} ・ 第 ${(state.slideshowIndex % list.length) + 1} / ${list.length} 張`;
+    $('#ss-title').textContent = m.title;
+    $('#ss-story').textContent = m.story || '';
+    $('#ss-footer').textContent = `由 ${m.uploader} 分享 ❤️ ${m.likes || 0}`;
+
+    let src = state.photoCache.get(m.fileId) || m.dataUrl || '';
+    $('#ss-img').src = src;
+    if (!src && m.fileId) {
+      src = await loadMemoryPhoto(m.fileId);
+      if (src) $('#ss-img').src = src;
+    }
+  }
+
+  function restartSlideshowTimer() {
+    clearInterval(state.slideshowTimer);
+    if (!state.slideshowPlaying) return;
+    state.slideshowTimer = setInterval(() => {
+      state.slideshowIndex = (state.slideshowIndex + 1) % state.lightboxList.length;
+      renderSlideshowFrame();
+    }, 5500);
+  }
+
+  function stopSlideshow() {
+    clearInterval(state.slideshowTimer);
+    $('#slideshow-overlay').classList.add('hidden');
+  }
+
+  // ---------- Mutations ----------
+  async function mutate(action, payload, demoUpdater, successMsg) {
+    if (state.mode === 'demo') {
+      demoUpdater();
+      saveDemoData();
+      renderAll();
+      if (successMsg) toast(successMsg, 'success');
+      return { ok: true };
+    }
+    const res = await apiPost(action, payload);
+    await syncAll(true);
+    if (successMsg) toast(successMsg, 'success');
+    return res;
+  }
+
+  // ---------- Event Binding ----------
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    $$('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+    $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function enterApp(mode) {
+    state.mode = mode;
+    $('#auth-screen').classList.add('hidden');
+    $('#app-shell').classList.remove('hidden');
+  }
+
+  function leaveApp() {
+    $('#app-shell').classList.add('hidden');
+    $('#auth-screen').classList.remove('hidden');
+  }
+
+  function init() {
+    // Load persisted login settings & optional URL hash #api=...
+    const hashApi = parseHashApiUrl();
+    const savedApi = hashApi || localStorage.getItem(STORAGE_KEYS.API_URL) || CFG.DEFAULT_API_URL || '';
+    const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME) || '';
+    const savedPass = localStorage.getItem(STORAGE_KEYS.PASSCODE) || '';
+
+    if (hashApi) {
+      localStorage.setItem(STORAGE_KEYS.API_URL, hashApi);
+    }
+
+    $('#login-api-url').value = savedApi;
+    $('#login-nickname').value = savedNick;
+    $('#login-passcode').value = savedPass;
+
+    if (!savedApi) {
+      $('#auth-api-notice').classList.remove('hidden');
+    }
+
+    $('#toggle-api-help').addEventListener('click', () => {
+      $('#api-help-box').classList.toggle('hidden');
+    });
+
+    // Live login form
+    $('#auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = $('#auth-error');
+      errBox.classList.add('hidden');
+
+      const nick = $('#login-nickname').value.trim();
+      const apiUrl = $('#login-api-url').value.trim();
+      const pass = $('#login-passcode').value.trim();
+
+      if (!nick) { errBox.textContent = '請輸入你的姓名或綽號'; errBox.classList.remove('hidden'); return; }
+      if (!apiUrl) {
+        errBox.textContent = '請先填入 Google Apps Script 網頁應用程式網址（/exec），或點下方「先看體驗展示模式」。';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const btn = $('#btn-login');
+      btn.disabled = true;
+      btn.textContent = '⏳ 驗證並同步雲端資料中...';
+
+      state.mode = 'live';
+      state.nickname = nick;
+      state.apiUrl = apiUrl;
+      state.passcode = pass;
+
+      try {
+        await syncAll(true);
+        localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
+        localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
+        localStorage.setItem(STORAGE_KEYS.PASSCODE, pass);
+        enterApp('live');
+        toast(`🎉 歡迎回來，${nick}！已連線至 Google 雲端協作總表`, 'success');
+      } catch (err) {
+        errBox.textContent = '無法連線：' + err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 進入協作基地';
+      }
+    });
+
+    // Demo Mode button
+    $('#btn-demo').addEventListener('click', async () => {
+      const nick = $('#login-nickname').value.trim() || '籌備同學';
+      state.nickname = nick;
+      localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
+      enterApp('demo');
+      await syncAll(true);
+      toast('👀 已進入「體驗展示模式」，可自由測試所有功能！');
+    });
+
+    $('#btn-switch-live').addEventListener('click', () => leaveApp());
+    $('#btn-logout').addEventListener('click', () => leaveApp());
+    $('#btn-refresh').addEventListener('click', () => syncAll(false));
+
+    $('#btn-user-badge').addEventListener('click', () => {
+      const next = prompt('修改你在協作網站上的署名（用於認領、投票與回憶錄上傳）：', state.nickname);
+      if (next && next.trim()) {
+        state.nickname = next.trim();
+        localStorage.setItem(STORAGE_KEYS.NICKNAME, state.nickname);
+        renderAll();
+        toast(`👤 已更新署名為「${state.nickname}」`, 'success');
+      }
+    });
+
+    // Share invite link modal
+    $('#btn-share-invite').addEventListener('click', () => {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = state.apiUrl ? `${baseUrl}#api=${encodeURIComponent(state.apiUrl)}` : baseUrl;
+      const s = (state.data && state.data.settings) || {};
+      const msg = [
+        `🎒 ${s['活動標題'] || '信班小學同學會'} 線上協作基地上線啦！`,
+        `點開就能一起更新尋人進度、投票餐廳與日期、上傳老照片到「時光回憶錄」：`,
+        `🔗 網址：${inviteUrl}`,
+        `🔑 通關密語：${state.passcode ? state.passcode : '（請填入你設定的籌備密語）'}`,
+        `⚠️ 本連結含同學聯絡資訊，請勿公開轉傳至外部社團喔！`
+      ].join('\n');
+      $('#invite-text').value = msg;
+      openModal('modal-invite');
+    });
+
+    $('#btn-copy-invite').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText($('#invite-text').value);
+        toast('📋 已複製 LINE 邀請訊息！直接貼上即可', 'success');
+      } catch (_) {
+        $('#invite-text').select();
+        document.execCommand('copy');
+        toast('📋 已複製邀請訊息！', 'success');
+      }
+    });
+
+    // Navigation tabs & goto shortcuts
+    $$('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.body.addEventListener('click', (e) => {
+      const gotoBtn = e.target.closest('[data-goto]');
+      if (gotoBtn) switchTab(gotoBtn.dataset.goto);
+
+      const closeTarget = e.target.closest('[data-close-modal]');
+      if (closeTarget) closeModal(closeTarget.dataset.closeModal);
+
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        navigator.clipboard?.writeText(copyBtn.dataset.copy);
+        toast(`📋 已複製：${copyBtn.dataset.copy}`, 'success');
+      }
+    });
+
+    // Classmates filters & actions
+    $('#btn-toggle-script').addEventListener('click', () => $('#call-script-card').classList.toggle('hidden'));
+    $('#classmate-search').addEventListener('input', (e) => { state.cmSearch = e.target.value; renderClassmates(); });
+    $('#status-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('.filter-chip');
+      if (!b) return;
+      $$('#status-filters .filter-chip').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.cmFilterStatus = b.dataset.status;
+      renderClassmates();
+    });
+    $('#street-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('.street-chip');
+      if (!b) return;
+      $$('#street-filters .street-chip').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.cmFilterStreet = b.dataset.street;
+      renderClassmates();
+    });
+
+    // Classmate inline status change
+    $('#classmates-grid').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-quick-status]');
+      if (!sel) return;
+      const id = sel.dataset.quickStatus;
+      const status = sel.value;
+      try {
+        await mutate(
+          'updateClassmate',
+          { id, status, updatedBy: state.nickname },
+          () => {
+            const c = state.data.classmates.find((x) => x.id === id);
+            if (c) { c.status = status; c.updatedBy = state.nickname; c.updatedAt = formatNow(); }
+          },
+          `✅ 已更新狀態為「${status}」`
+        );
+      } catch (err) {
+        toast('❌ 更新失敗：' + err.message, 'error');
+        renderClassmates();
+      }
+    });
+
+    // Classmate claim & edit click
+    $('#classmates-grid').addEventListener('click', async (e) => {
+      const claimBtn = e.target.closest('[data-claim-cm]');
+      if (claimBtn) {
+        const id = claimBtn.dataset.claimCm;
+        try {
+          await mutate(
+            'updateClassmate',
+            { id, owner: state.nickname, updatedBy: state.nickname },
+            () => {
+              const c = state.data.classmates.find((x) => x.id === id);
+              if (c) { c.owner = state.nickname; c.updatedBy = state.nickname; }
+            },
+            `🙋 已由「${state.nickname}」認領聯繫！`
+          );
+        } catch (err) {
+          toast('❌ 認領失敗：' + err.message, 'error');
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-cm]');
+      if (editBtn) {
+        const c = state.data.classmates.find((x) => x.id === editBtn.dataset.editCm);
+        if (!c) return;
+        $('#modal-classmate-title').textContent = `編輯同學：${c.name}`;
+        $('#cm-id').value = c.id;
+        $('#cm-name').value = c.name;
+        $('#cm-status').value = c.status;
+        $('#cm-phone8').value = c.phone8;
+        $('#cm-phone7').value = c.phone7;
+        $('#cm-address').value = c.address;
+        $('#cm-contact').value = c.contact;
+        $('#cm-owner').value = c.owner;
+        $('#cm-note').value = c.note;
+        openModal('modal-classmate');
+      }
+    });
+
+    $('#btn-open-add-classmate').addEventListener('click', () => {
+      $('#modal-classmate-title').textContent = '＋ 新增補漏同學';
+      $('#form-classmate').reset();
+      $('#cm-id').value = '';
+      $('#cm-owner').value = state.nickname;
+      openModal('modal-classmate');
+    });
+
+    $('#form-classmate').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('#cm-id').value.trim();
+      const payload = {
+        id,
+        name: $('#cm-name').value.trim(),
+        status: $('#cm-status').value,
+        phone8: $('#cm-phone8').value.trim(),
+        phone7: $('#cm-phone7').value.trim(),
+        address: $('#cm-address').value.trim(),
+        contact: $('#cm-contact').value.trim(),
+        owner: $('#cm-owner').value.trim(),
+        note: $('#cm-note').value.trim(),
+        updatedBy: state.nickname
+      };
+      try {
+        if (id) {
+          await mutate('updateClassmate', payload, () => {
+            const c = state.data.classmates.find((x) => x.id === id);
+            if (c) Object.assign(c, payload, { updatedAt: formatNow() });
+          }, '💾 已更新同學資料');
+        } else {
+          await mutate('addClassmate', payload, () => {
+            const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
+            state.data.classmates.push({ ...payload, id: nextId, updatedAt: formatNow() });
+          }, '🎉 已新增同學至通訊錄！');
+        }
+        closeModal('modal-classmate');
+      } catch (err) {
+        toast('❌ 儲存失敗：' + err.message, 'error');
+      }
+    });
+
+    // Memories: filter, preview, upload, lightbox, like, comment, slideshow
+    $('#memory-era-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('.era-chip');
+      if (!b) return;
+      $$('#memory-era-filters .era-chip').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.memFilterEra = b.dataset.era;
+      renderMemories();
+    });
+
+    $('#btn-open-upload-memory').addEventListener('click', () => {
+      $('#form-memory').reset();
+      $('#mem-preview-img').classList.add('hidden');
+      $('#mem-preview-empty').classList.remove('hidden');
+      openModal('modal-memory');
+    });
+
+    $('#mem-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      $('#mem-preview-img').src = url;
+      $('#mem-preview-img').classList.remove('hidden');
+      $('#mem-preview-empty').classList.add('hidden');
+    });
+
+    $('#form-memory').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = $('#mem-file').files && $('#mem-file').files[0];
+      if (!file) { toast('請選擇一張照片', 'error'); return; }
+      const btn = $('#btn-submit-memory');
+      btn.disabled = true;
+      btn.textContent = '⏳ 壓縮並上傳至雲端...';
+
+      try {
+        const compressed = await compressImage(file);
+        const payload = {
+          title: $('#mem-title').value.trim(),
+          era: $('#mem-era').value,
+          story: $('#mem-story').value.trim(),
+          uploader: state.nickname,
+          fileName: compressed.fileName,
+          mimeType: compressed.mimeType,
+          base64Data: compressed.base64Data
+        };
+
+        if (state.mode === 'demo') {
+          const newId = 'M' + String(state.data.memories.length + 1).padStart(2, '0');
+          const fid = 'demo-' + Date.now();
+          state.photoCache.set(fid, compressed.dataUrl);
+          state.data.memories.push({
+            id: newId, title: payload.title, era: payload.era, story: payload.story,
+            uploader: state.nickname, fileId: fid, driveUrl: '', dataUrl: compressed.dataUrl,
+            likes: 1, comments: [], uploadedAt: formatNow(), note: ''
+          });
+          saveDemoData();
+          renderAll();
+          toast('📸 照片已加入「時光回憶錄」（展示模式）！', 'success');
+        } else {
+          const res = await apiPost('uploadMemory', payload);
+          if (res.fileId) state.photoCache.set(res.fileId, compressed.dataUrl);
+          await syncAll(true);
+          toast('📸 照片已安全上傳至雲端並收錄進「時光回憶錄」！', 'success');
+        }
+        closeModal('modal-memory');
+      } catch (err) {
+        toast('❌ 上傳失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☁️ 上傳至時光回憶錄';
+      }
+    });
+
+    document.body.addEventListener('click', (e) => {
+      const memCard = e.target.closest('[data-open-memory]');
+      if (memCard) openLightboxById(memCard.dataset.openMemory);
+    });
+
+    $('#lb-prev').addEventListener('click', () => {
+      if (!state.lightboxList.length) return;
+      state.lightboxIndex = (state.lightboxIndex - 1 + state.lightboxList.length) % state.lightboxList.length;
+      renderLightboxCurrent();
+    });
+    $('#lb-next').addEventListener('click', () => {
+      if (!state.lightboxList.length) return;
+      state.lightboxIndex = (state.lightboxIndex + 1) % state.lightboxList.length;
+      renderLightboxCurrent();
+    });
+
+    $('#lb-like-btn').addEventListener('click', async () => {
+      const m = state.lightboxList[state.lightboxIndex];
+      if (!m) return;
+      try {
+        await mutate(
+          'likeMemory',
+          { id: m.id },
+          () => {
+            const target = state.data.memories.find((x) => x.id === m.id);
+            if (target) target.likes = (target.likes || 0) + 1;
+          },
+          '❤️ 已為這張回憶按讚！'
+        );
+        // Refresh lightbox view with updated object
+        const refreshed = state.data.memories.find((x) => x.id === m.id);
+        if (refreshed) {
+          state.lightboxList[state.lightboxIndex] = refreshed;
+          renderLightboxCurrent();
+        }
+      } catch (err) {
+        toast('❌ 按讚失敗：' + err.message, 'error');
+      }
+    });
+
+    $('#form-memory-comment').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const m = state.lightboxList[state.lightboxIndex];
+      const input = $('#lb-comment-input');
+      const text = input.value.trim();
+      if (!m || !text) return;
+      try {
+        await mutate(
+          'commentMemory',
+          { id: m.id, author: state.nickname, text },
+          () => {
+            const target = state.data.memories.find((x) => x.id === m.id);
+            if (target) {
+              target.comments = target.comments || [];
+              target.comments.push({ author: state.nickname, text, time: formatNow() });
+            }
+          },
+          '💬 懷舊留言已送出！'
+        );
+        input.value = '';
+        const refreshed = state.data.memories.find((x) => x.id === m.id);
+        if (refreshed) {
+          state.lightboxList[state.lightboxIndex] = refreshed;
+          renderLightboxCurrent();
+        }
+      } catch (err) {
+        toast('❌ 留言失敗：' + err.message, 'error');
+      }
+    });
+
+    // Slideshow controls
+    $('#btn-start-slideshow').addEventListener('click', startSlideshow);
+    $('#ss-close').addEventListener('click', stopSlideshow);
+    $('#ss-toggle-play').addEventListener('click', () => {
+      state.slideshowPlaying = !state.slideshowPlaying;
+      $('#ss-toggle-play').textContent = state.slideshowPlaying ? '⏸️ 暫停' : '▶️ 繼續播放';
+      restartSlideshowTimer();
+    });
+    $('#ss-prev').addEventListener('click', () => {
+      state.slideshowIndex = (state.slideshowIndex - 1 + state.lightboxList.length) % state.lightboxList.length;
+      renderSlideshowFrame();
+      restartSlideshowTimer();
+    });
+    $('#ss-next').addEventListener('click', () => {
+      state.slideshowIndex = (state.slideshowIndex + 1) % state.lightboxList.length;
+      renderSlideshowFrame();
+      restartSlideshowTimer();
+    });
+
+    // Keyboard navigation for Lightbox & Slideshow
+    document.addEventListener('keydown', (e) => {
+      if (!$('#slideshow-overlay').classList.contains('hidden')) {
+        if (e.key === 'Escape') stopSlideshow();
+        if (e.key === 'ArrowRight') $('#ss-next').click();
+        if (e.key === 'ArrowLeft') $('#ss-prev').click();
+      } else if (!$('#modal-lightbox').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeModal('modal-lightbox');
+        if (e.key === 'ArrowRight' && document.activeElement.tagName !== 'INPUT') $('#lb-next').click();
+        if (e.key === 'ArrowLeft' && document.activeElement.tagName !== 'INPUT') $('#lb-prev').click();
+      }
+    });
+
+    // Restaurants
+    $('#btn-open-add-restaurant').addEventListener('click', () => {
+      $('#form-restaurant').reset();
+      openModal('modal-restaurant');
+    });
+
+    $('#form-restaurant').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: $('#rest-name').value.trim(),
+        area: $('#rest-area').value.trim(),
+        cuisine: $('#rest-cuisine').value.trim(),
+        budget: $('#rest-budget').value.trim(),
+        transit: $('#rest-transit').value.trim(),
+        url: $('#rest-url').value.trim(),
+        reason: $('#rest-reason').value.trim(),
+        recommender: state.nickname
+      };
+      try {
+        await mutate('addRestaurant', payload, () => {
+          const id = 'R' + String(state.data.restaurants.length + 1).padStart(2, '0');
+          state.data.restaurants.push({ ...payload, id, votes: 1, voters: [state.nickname] });
+        }, '🍽️ 已新增推薦餐廳並投下一票！');
+        closeModal('modal-restaurant');
+      } catch (err) {
+        toast('❌ 新增餐廳失敗：' + err.message, 'error');
+      }
+    });
+
+    $('#restaurants-grid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-vote-rest]');
+      if (!btn) return;
+      const id = btn.dataset.voteRest;
+      try {
+        await mutate('voteRestaurant', { id, voter: state.nickname }, () => {
+          const r = state.data.restaurants.find((x) => x.id === id);
+          if (!r) return;
+          r.voters = r.voters || [];
+          const i = r.voters.indexOf(state.nickname);
+          if (i >= 0) r.voters.splice(i, 1); else r.voters.push(state.nickname);
+          r.votes = r.voters.length;
+        }, '👍 已更新餐廳投票！');
+      } catch (err) {
+        toast('❌ 投票失敗：' + err.message, 'error');
+      }
+    });
+
+    // Dates
+    $('#btn-open-add-date').addEventListener('click', () => {
+      $('#form-date').reset();
+      openModal('modal-date');
+    });
+
+    $('#form-date').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawDate = $('#date-picker').value;
+      const payload = {
+        date: formatWeekday(rawDate),
+        slot: $('#date-slot').value,
+        note: $('#date-note').value.trim(),
+        proposer: state.nickname
+      };
+      try {
+        await mutate('addDate', payload, () => {
+          const id = 'D' + String(state.data.dates.length + 1).padStart(2, '0');
+          state.data.dates.push({ ...payload, id, yesCount: 1, yesList: [state.nickname], noList: [] });
+        }, '📅 已新增候選日期並標記你可出席！');
+        closeModal('modal-date');
+      } catch (err) {
+        toast('❌ 新增日期失敗：' + err.message, 'error');
+      }
+    });
+
+    $('#dates-grid').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-vote-date]');
+      if (!btn) return;
+      const id = btn.dataset.voteDate;
+      const choice = btn.dataset.choice;
+      try {
+        await mutate('voteDate', { id, voter: state.nickname, choice }, () => {
+          const d = state.data.dates.find((x) => x.id === id);
+          if (!d) return;
+          d.yesList = (d.yesList || []).filter((x) => x !== state.nickname);
+          d.noList = (d.noList || []).filter((x) => x !== state.nickname);
+          if (choice === 'yes') d.yesList.push(state.nickname);
+          if (choice === 'no') d.noList.push(state.nickname);
+          d.yesCount = d.yesList.length;
+        }, '📅 已更新你的出席投票！');
+      } catch (err) {
+        toast('❌ 投票失敗：' + err.message, 'error');
+      }
+    });
+
+    // Cloud Files
+    $('#file-cat-filters').addEventListener('click', (e) => {
+      const b = e.target.closest('.cat-chip');
+      if (!b) return;
+      $$('#file-cat-filters .cat-chip').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.fileFilterCat = b.dataset.cat;
+      renderFiles();
+    });
+
+    $('#btn-open-upload-file').addEventListener('click', () => {
+      $('#form-file').reset();
+      openModal('modal-file');
+    });
+
+    $('#form-file').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = $('#doc-file').files && $('#doc-file').files[0];
+      if (!file) { toast('請選擇檔案', 'error'); return; }
+      if (file.size > CFG.MAX_DOC_MB * 1024 * 1024) {
+        toast(`單檔超過 ${CFG.MAX_DOC_MB}MB，請改點「開啟雲端資料夾」直接上傳大檔！`, 'error');
+        return;
+      }
+      const btn = $('#btn-submit-file');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在上傳至 Google 雲端...';
+      try {
+        const encoded = await fileToBase64(file);
+        const payload = {
+          fileName: encoded.fileName,
+          mimeType: encoded.mimeType,
+          base64Data: encoded.base64Data,
+          category: $('#doc-category').value,
+          description: $('#doc-desc').value.trim(),
+          uploader: state.nickname
+        };
+        await mutate('uploadFile', payload, () => {
+          const id = 'F' + String(state.data.files.length + 1).padStart(2, '0');
+          state.data.files.push({
+            id, name: payload.fileName, category: payload.category, description: payload.description,
+            uploader: state.nickname, fileId: 'demo-' + Date.now(), driveUrl: '', uploadedAt: formatNow()
+          });
+        }, '☁️ 檔案已上傳至雲端硬碟！');
+        closeModal('modal-file');
+      } catch (err) {
+        toast('❌ 上傳失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⬆️ 上傳到雲端硬碟';
+      }
+    });
+
+    // Tasks
+    $('#btn-open-add-task').addEventListener('click', () => {
+      $('#form-task').reset();
+      $('#task-owner').value = state.nickname;
+      openModal('modal-task');
+    });
+
+    $('#form-task').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        phase: $('#task-phase').value,
+        title: $('#task-title').value.trim(),
+        owner: $('#task-owner').value.trim() || state.nickname,
+        dueDate: $('#task-due').value,
+        status: '未開始',
+        note: $('#task-note').value.trim()
+      };
+      try {
+        await mutate('addTask', payload, () => {
+          const id = 'T' + String(state.data.tasks.length + 1).padStart(2, '0');
+          state.data.tasks.push({ ...payload, id });
+        }, '✅ 已新增待辦事項！');
+        closeModal('modal-task');
+      } catch (err) {
+        toast('❌ 新增失敗：' + err.message, 'error');
+      }
+    });
+
+    $('#tasks-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-cycle-task]');
+      if (!btn) return;
+      const id = btn.dataset.cycleTask;
+      const t = state.data.tasks.find((x) => x.id === id);
+      if (!t) return;
+      const order = ['未開始', '進行中', '已完成'];
+      const nextStatus = order[(order.indexOf(t.status) + 1) % order.length];
+      try {
+        await mutate('updateTask', { id, status: nextStatus }, () => {
+          t.status = nextStatus;
+        }, `✅ 待辦狀態已更新為「${nextStatus}」`);
+      } catch (err) {
+        toast('❌ 更新狀態失敗：' + err.message, 'error');
+      }
+    });
+
+    // Settings
+    $('#btn-edit-settings').addEventListener('click', () => {
+      const s = (state.data && state.data.settings) || {};
+      $('#set-title').value = s['活動標題'] || '';
+      $('#set-subtitle').value = s['活動副標'] || '';
+      $('#set-target-date').value = s['目標日期暫定'] || '';
+      $('#set-area').value = s['活動地點區域'] || '';
+      $('#set-line').value = s['LINE群組連結'] || '';
+      $('#set-announcement').value = s['最新公告'] || '';
+      openModal('modal-settings');
+    });
+
+    $('#form-settings').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        '活動標題': $('#set-title').value.trim(),
+        '活動副標': $('#set-subtitle').value.trim(),
+        '目標日期暫定': $('#set-target-date').value.trim(),
+        '活動地點區域': $('#set-area').value.trim(),
+        'LINE群組連結': $('#set-line').value.trim(),
+        '最新公告': $('#set-announcement').value.trim()
+      };
+      try {
+        await mutate('updateSettings', payload, () => {
+          Object.assign(state.data.settings, payload);
+        }, '💾 已更新活動公告設定！');
+        closeModal('modal-settings');
+      } catch (err) {
+        toast('❌ 儲存設定失敗：' + err.message, 'error');
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

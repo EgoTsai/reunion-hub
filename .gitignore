@@ -1,0 +1,7 @@
+# Local scratch & OS files
+.DS_Store
+Thumbs.db
+*.log
+.env
+local-secrets/
+Code_ready_to_paste.gs
