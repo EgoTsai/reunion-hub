@@ -229,6 +229,22 @@ html, body {
   border-color: rgba(251, 113, 133, 0.4);
 }
 .btn-heart:hover { opacity: 0.9; }
+.btn-like {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-like:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.btn-like.is-liked {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  opacity: 0.92;
+  cursor: default;
+}
 .btn-danger {
   background: #DC2626;
   color: #FFF;
@@ -462,6 +478,8 @@ html, body {
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .pill-live { background: var(--sage-soft); color: var(--sage); }
 .pill-demo { background: var(--secondary-soft); color: var(--secondary); }

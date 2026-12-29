@@ -15,6 +15,7 @@
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
     THEME: 'reunion_theme_v2',
+    LIKED_MEMORIES: 'reunion_liked_memories_v1',
     DEMO_DATA: 'reunion_demo_data_v3'
   };
 
@@ -75,6 +76,44 @@
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function formatDisplayDate(str) {
+    const s = String(str || '').trim();
+    if (!s) return '';
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m) return m[1];
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    return s;
+  }
+
+  function getLikedSet() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.LIKED_MEMORIES) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function hasLikedMemory(memId) {
+    const liked = getLikedSet();
+    const who = normalizeName(state.nickname);
+    return liked.has(memId) || (who && liked.has(`${who}::${memId}`));
+  }
+
+  function markMemoryLiked(memId) {
+    const liked = getLikedSet();
+    liked.add(memId);
+    const who = normalizeName(state.nickname);
+    if (who) liked.add(`${who}::${memId}`);
+    try {
+      localStorage.setItem(STORAGE_KEYS.LIKED_MEMORIES, JSON.stringify(Array.from(liked)));
+    } catch (_) {}
   }
 
   function formatWeekday(dateStr) {
@@ -434,9 +473,11 @@
 
   function openUploadMemoryModal() {
     $('#form-memory').reset();
-    $('#mem-uploader').value = state.nickname || '';
+    setText('#mem-auto-uploader', state.nickname || '同學');
     $('#mem-preview-img').classList.add('hidden');
     $('#mem-preview-empty').classList.remove('hidden');
+    const countEl = $('#mem-file-count');
+    if (countEl) { countEl.textContent = ''; countEl.classList.add('hidden'); }
     openModal('modal-memory');
   }
 
@@ -711,9 +752,9 @@
             <h3 class="polaroid-title serif">${esc(m.title)}</h3>
             <p class="polaroid-story">${esc(m.story || '（點擊查看照片並留言回憶）')}</p>
             <div class="polaroid-foot">
-              <span>👤 ${esc(m.uploader)}・${esc((m.uploadedAt || '').slice(0, 10))}</span>
+              <span>👤 ${esc(m.uploader)}・${esc(formatDisplayDate(m.uploadedAt))}</span>
               <span class="polaroid-stats">
-                <span>❤️ ${m.likes || 0}</span>
+                <span>👍 ${m.likes || 0}</span>
                 <span>💬 ${commentCount}</span>
               </span>
             </div>
@@ -864,16 +905,18 @@
   async function renderLightboxCurrent() {
     const m = state.lightboxList[state.lightboxIndex];
     if (!m) return;
-    $('#lb-era').textContent = m.era;
-    $('#lb-meta').textContent = `👤 ${m.uploader}・${m.uploadedAt || ''}`;
-    $('#lb-title').textContent = m.title;
-    $('#lb-story').textContent = m.story || '（無文字故事）';
-    $('#lb-likes').textContent = String(m.likes || 0);
+    setText('#lb-era', m.era);
+    setText('#lb-meta', `👤 ${m.uploader}・${formatDisplayDate(m.uploadedAt)}`);
+    setText('#lb-title', m.title);
+    setText('#lb-story', m.story || '');
 
-    const driveA = $('#lb-drive-link');
-    const driveUrl = safeUrl(m.driveUrl);
-    if (driveUrl) { driveA.href = driveUrl; driveA.classList.remove('hidden'); }
-    else { driveA.classList.add('hidden'); }
+    const likeBtn = $('#lb-like-btn');
+    if (likeBtn) {
+      const alreadyLiked = hasLikedMemory(m.id);
+      likeBtn.classList.toggle('is-liked', alreadyLiked);
+      likeBtn.disabled = alreadyLiked;
+      likeBtn.innerHTML = `${alreadyLiked ? '👍 已按讚' : '👍 按讚'} (<span id="lb-likes">${m.likes || 0}</span>)`;
+    }
 
     const imgEl = $('#lb-img');
     const cached = state.photoCache.get(m.fileId) || m.dataUrl || '';
@@ -919,7 +962,7 @@
     $('#ss-era').textContent = `${m.era} ・ 第 ${(state.slideshowIndex % list.length) + 1} / ${list.length} 張`;
     $('#ss-title').textContent = m.title;
     $('#ss-story').textContent = m.story || '';
-    $('#ss-footer').textContent = `由 ${m.uploader} 分享 ❤️ ${m.likes || 0}`;
+    $('#ss-footer').textContent = `由 ${m.uploader} 分享 👍 ${m.likes || 0}`;
 
     let src = state.photoCache.get(m.fileId) || m.dataUrl || '';
     $('#ss-img').src = src;
@@ -1330,59 +1373,60 @@
     });
 
     $('#mem-file').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
+      const files = e.target.files ? Array.from(e.target.files) : [];
+      if (!files.length) return;
+      const url = URL.createObjectURL(files[0]);
       $('#mem-preview-img').src = url;
       $('#mem-preview-img').classList.remove('hidden');
       $('#mem-preview-empty').classList.add('hidden');
+      const countEl = $('#mem-file-count');
+      if (countEl) {
+        if (files.length > 1) {
+          countEl.textContent = `已選擇 ${files.length} 張照片`;
+          countEl.classList.remove('hidden');
+        } else {
+          countEl.classList.add('hidden');
+        }
+      }
     });
 
     $('#form-memory').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const file = $('#mem-file').files && $('#mem-file').files[0];
-      if (!file) { toast('請選擇一張照片', 'error'); return; }
+      const files = $('#mem-file').files ? Array.from($('#mem-file').files) : [];
+      if (!files.length) { toast('請選擇照片', 'error'); return; }
       const btn = $('#btn-submit-memory');
       btn.disabled = true;
-      btn.textContent = '⏳ 壓縮並上傳至雲端...';
+
+      const uploaderName = state.nickname || '同學';
+      const noteText = ($('#mem-note') ? $('#mem-note').value : '').trim();
 
       try {
-        const compressed = await compressImage(file);
-        const uploaderName = $('#mem-uploader').value.trim() || state.nickname || '同學';
-        const payload = {
-          title: $('#mem-title').value.trim(),
-          era: $('#mem-era').value,
-          story: $('#mem-story').value.trim(),
-          uploader: uploaderName,
-          fileName: compressed.fileName,
-          mimeType: compressed.mimeType,
-          base64Data: compressed.base64Data
-        };
-
-        if (state.mode === 'demo') {
-          const newId = 'M' + String(state.data.memories.length + 1).padStart(2, '0');
-          const fid = 'demo-' + Date.now();
-          state.photoCache.set(fid, compressed.dataUrl);
-          state.data.memories.push({
-            id: newId, title: payload.title, era: payload.era, story: payload.story,
-            uploader: uploaderName, fileId: fid, driveUrl: '', dataUrl: compressed.dataUrl,
-            likes: 1, comments: [], uploadedAt: formatNow(), note: ''
-          });
-          saveDemoData();
-          renderAll();
-          toast('📸 照片已加入「時光回憶錄」（展示模式）！', 'success');
-        } else {
+        for (let i = 0; i < files.length; i++) {
+          btn.textContent = files.length > 1 ? `⏳ 上傳中 (${i + 1}/${files.length})...` : '⏳ 上傳中...';
+          const compressed = await compressImage(files[i]);
+          const autoTitle = noteText
+            ? (files.length > 1 ? `${noteText} (${i + 1})` : noteText)
+            : `${uploaderName} 的回憶照片`;
+          const payload = {
+            title: autoTitle,
+            era: '國小時期',
+            story: noteText,
+            uploader: uploaderName,
+            fileName: compressed.fileName,
+            mimeType: compressed.mimeType,
+            base64Data: compressed.base64Data
+          };
           const res = await apiPost('uploadMemory', payload);
           if (res.fileId) state.photoCache.set(res.fileId, compressed.dataUrl);
-          await syncAll(true);
-          toast('📸 照片已安全上傳至雲端並收錄進「時光回憶錄」！', 'success');
         }
+        await syncAll(true);
+        toast(files.length > 1 ? `📸 已上傳 ${files.length} 張回憶照片！` : '📸 照片上傳成功！', 'success');
         closeModal('modal-memory');
       } catch (err) {
         toast('❌ 上傳失敗：' + err.message, 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '☁️ 上傳至時光回憶錄';
+        btn.textContent = '☁️ 一鍵上傳';
       }
     });
 
@@ -1405,22 +1449,30 @@
     $('#lb-like-btn').addEventListener('click', async () => {
       const m = state.lightboxList[state.lightboxIndex];
       if (!m) return;
+      if (hasLikedMemory(m.id)) {
+        toast('👍 你已經按過這張照片的讚囉！');
+        return;
+      }
+      const btn = $('#lb-like-btn');
+      btn.disabled = true;
       try {
         await mutate(
           'likeMemory',
-          { id: m.id },
+          { id: m.id, liker: state.nickname },
           () => {
             const target = state.data.memories.find((x) => x.id === m.id);
             if (target) target.likes = (target.likes || 0) + 1;
           },
-          '❤️ 已為這張回憶按讚！'
+          '👍 按讚成功！'
         );
+        markMemoryLiked(m.id);
         const refreshed = state.data.memories.find((x) => x.id === m.id);
         if (refreshed) {
           state.lightboxList[state.lightboxIndex] = refreshed;
           renderLightboxCurrent();
         }
       } catch (err) {
+        btn.disabled = false;
         toast('❌ 按讚失敗：' + err.message, 'error');
       }
     });
