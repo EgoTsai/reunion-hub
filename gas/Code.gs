@@ -166,16 +166,10 @@ function doPost(e) {
         result = deleteMemory(payload);
         break;
       case 'uploadFile':
-        result = uploadFile(payload);
-        break;
       case 'addTask':
-        result = addTask(payload);
-        break;
       case 'updateTask':
-        result = updateTask(payload);
-        break;
       case 'updateSettings':
-        result = updateSettings(payload);
+        result = { ok: false, error: '此功能僅限總召集人於 Google 試算表後台管理。' };
         break;
       default:
         result = { ok: false, error: '不支援的操作：' + action };
@@ -270,7 +264,6 @@ function getAllData() {
       story: String(r[3] || '').trim(),
       uploader: String(r[4] || '').trim(),
       fileId: String(r[5] || '').trim(),
-      driveUrl: String(r[6] || '').trim(),
       likes: Number(r[7]) || 0,
       comments: comments,
       uploadedAt: String(r[9] || '').trim(),
@@ -278,46 +271,15 @@ function getAllData() {
     };
   });
 
-  // 6. Files
-  const files = readTable(ss.getSheetByName(SHEETS.FILES), function(r) {
-    return {
-      id: String(r[0] || '').trim(),
-      name: String(r[1] || '').trim(),
-      category: String(r[2] || '其他資料').trim(),
-      description: String(r[3] || '').trim(),
-      uploader: String(r[4] || '').trim(),
-      fileId: String(r[5] || '').trim(),
-      driveUrl: String(r[6] || '').trim(),
-      uploadedAt: String(r[7] || '').trim()
-    };
-  });
-
-  // 7. Tasks
-  const tasks = readTable(ss.getSheetByName(SHEETS.TASKS), function(r) {
-    return {
-      id: String(r[0] || '').trim(),
-      phase: String(r[1] || '階段一：尋人').trim(),
-      title: String(r[2] || '').trim(),
-      owner: String(r[3] || '').trim(),
-      dueDate: String(r[4] || '').trim(),
-      status: String(r[5] || '未開始').trim(),
-      note: String(r[6] || '').trim()
-    };
-  });
-
+  // 不回傳後台私密連結（sheetUrl、driveUrl、雲端資料、籌備待辦），避免任何同學在檢視封包時看到後台檔案
   return {
     ok: true,
     syncedAt: formatNow(),
-    driveUploadFolderUrl: CONFIG.UPLOAD_FOLDER_ID ? ('https://drive.google.com/drive/folders/' + CONFIG.UPLOAD_FOLDER_ID) : '',
-    driveMemoryFolderUrl: CONFIG.MEMORY_FOLDER_ID ? ('https://drive.google.com/drive/folders/' + CONFIG.MEMORY_FOLDER_ID) : '',
-    sheetUrl: ss.getUrl(),
     settings: settings,
     classmates: classmates,
     restaurants: restaurants,
     dates: dates,
-    memories: memories,
-    files: files,
-    tasks: tasks
+    memories: memories
   };
 }
 
@@ -347,12 +309,6 @@ function getAuthorizedPhoto(fileId) {
       if (r[0]) allowedIds[String(r[0]).trim()] = true;
     });
   }
-  const fileSheet = ss.getSheetByName(SHEETS.FILES);
-  if (fileSheet && fileSheet.getLastRow() >= 2) {
-    fileSheet.getRange(2, 6, fileSheet.getLastRow() - 1, 1).getValues().forEach(function(r) {
-      if (r[0]) allowedIds[String(r[0]).trim()] = true;
-    });
-  }
   const restSheet = ss.getSheetByName(SHEETS.RESTAURANTS);
   if (restSheet && restSheet.getLastRow() >= 2 && restSheet.getLastColumn() >= 12) {
     restSheet.getRange(2, 12, restSheet.getLastRow() - 1, 1).getValues().forEach(function(r) {
@@ -377,12 +333,50 @@ function getAuthorizedPhoto(fileId) {
   };
 }
 
+function getAdminListGs(ss) {
+  const admins = [];
+  const overviewSheet = ss.getSheetByName(SHEETS.OVERVIEW);
+  if (overviewSheet) {
+    const vals = overviewSheet.getRange('A16:B25').getValues();
+    vals.forEach(function(r) {
+      if (String(r[0] || '').trim() === '總召集人') {
+        String(r[1] || '').split(/[,，、/]+/).forEach(function(n) {
+          const norm = normalizeNameGs(n);
+          if (norm) admins.push(norm);
+        });
+      }
+    });
+  }
+  return admins;
+}
+
+function isActorAllowedGs(ss, actorRaw, ownerRaw) {
+  const actor = normalizeNameGs(actorRaw);
+  if (!actor) return false;
+  const admins = getAdminListGs(ss);
+  const isAdmin = admins.some(function(a) {
+    return a === actor || (actor.length >= 2 && a.indexOf(actor) >= 0) || (a.length >= 2 && actor.indexOf(a) >= 0);
+  });
+  if (isAdmin) return true;
+  const owner = normalizeNameGs(ownerRaw);
+  return Boolean(owner && (
+    owner === actor ||
+    (actor.length >= 2 && owner.indexOf(actor) >= 0) ||
+    (owner.length >= 2 && actor.indexOf(owner) >= 0)
+  ));
+}
+
 function updateClassmate(p) {
-  const sheet = getSpreadsheet().getSheetByName(SHEETS.CLASSMATES);
+  const ss = getSpreadsheet();
+  const sheet = ss.getSheetByName(SHEETS.CLASSMATES);
   const row = findRowById(sheet, p.id);
   if (row < 0) return { ok: false, error: '找不到同學編號：' + p.id };
 
   const cur = sheet.getRange(row, 1, 1, 11).getValues()[0];
+  const actor = p.actor || p.updatedBy || '';
+  if (!isActorAllowedGs(ss, actor, cur[1])) {
+    return { ok: false, error: '僅限本人或總召集人可修改這張名片。' };
+  }
   const updated = [
     cur[0],
     p.name !== undefined ? String(p.name).trim() : cur[1],

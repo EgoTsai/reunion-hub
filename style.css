@@ -1,138 +1,138 @@
 /* ==========================================================================
    2027 雙城信班小學同學會協作中心
-   雙主題系統：
-   - 預設 [data-theme="dark"]：藍黑色高對比（深邃午夜藍黑 × 銳利天藍 × 亮白文字）
-   - 切換 [data-theme="light"]：暖色調淡色系（暖陽米白紙感 × 溫潤陶土橘 × 暖琥珀）
+   日式精緻雙主題設計系統（日本の伝統色 × 昭和文具美學）：
+   - [data-theme="dark"]：深夜喫茶・藍墨（鉄紺 #0E131B × 溫潤金砂 #DFB772 × 象牙白）
+   - [data-theme="light"]：和紙日和・昭和教室（生成り和紙 #F6F2E9 × 朱柿 #A84432 × 藍鐵）
    ========================================================================== */
 
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #070C17;
-  --bg-elevated: #0D1526;
-  --surface: #111D33;
-  --surface-warm: #182742;
-  --surface-hover: #213457;
-  --input-bg: #0A1222;
-  --topbar-bg: rgba(7, 12, 23, 0.94);
+  --bg: #0E131B;
+  --bg-elevated: #141A24;
+  --surface: #18202C;
+  --surface-warm: #1F2837;
+  --surface-hover: #273244;
+  --input-bg: #101620;
+  --topbar-bg: rgba(14, 19, 27, 0.92);
 
-  --accent: #38BDF8;
-  --accent-hover: #56CCFF;
-  --accent-text: #041322;
-  --accent-soft: rgba(56, 189, 248, 0.18);
+  --accent: #DFB772;
+  --accent-hover: #E9C688;
+  --accent-text: #1B140A;
+  --accent-soft: rgba(223, 183, 114, 0.14);
 
-  --secondary: #FBBF24;
-  --secondary-hover: #FCD34D;
-  --secondary-text: #1A1200;
-  --secondary-soft: rgba(251, 191, 36, 0.17);
+  --secondary: #7DA8C4;
+  --secondary-hover: #94BBD4;
+  --secondary-text: #0E161E;
+  --secondary-soft: rgba(125, 168, 196, 0.14);
 
-  --sage: #34D399;
-  --sage-soft: rgba(52, 211, 153, 0.18);
-  --sage-text: #A7F3D0;
+  --sage: #74B090;
+  --sage-soft: rgba(116, 176, 144, 0.14);
+  --sage-text: #B8DFC9;
 
-  --sky: #60A5FA;
-  --sky-soft: rgba(96, 165, 250, 0.20);
+  --sky: #88AECE;
+  --sky-soft: rgba(136, 174, 206, 0.14);
 
-  --rose: #FB7185;
-  --rose-soft: rgba(251, 113, 133, 0.20);
+  --rose: #D47E7E;
+  --rose-soft: rgba(212, 126, 126, 0.14);
 
-  --text: #E8F0FE;
-  --text-strong: #FFFFFF;
-  --text-muted: #A4B8D8;
-  --text-faint: #758EB5;
+  --text: #E9E3D7;
+  --text-strong: #F8F4EC;
+  --text-muted: #A79F92;
+  --text-faint: #767067;
 
-  --border: #24385A;
-  --border-strong: #3B5784;
+  --border: rgba(226, 209, 180, 0.14);
+  --border-strong: rgba(226, 209, 180, 0.25);
 
-  --hero-bg: linear-gradient(135deg, #0D1B36 0%, #13284F 55%, #0D243C 100%);
-  --hero-border: #2E4D7C;
-  --hero-sub-bg: rgba(7, 12, 23, 0.56);
+  --hero-bg: linear-gradient(165deg, #1B2331 0%, #141B27 100%);
+  --hero-border: rgba(223, 183, 114, 0.26);
+  --hero-sub-bg: rgba(11, 15, 22, 0.50);
 
-  --checkin-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.18) 0%, rgba(99, 102, 241, 0.16) 100%);
-  --checkin-border: rgba(56, 189, 248, 0.50);
-  --checkin-done-bg: linear-gradient(135deg, rgba(52, 211, 153, 0.16) 0%, rgba(56, 189, 248, 0.12) 100%);
-  --checkin-done-border: rgba(52, 211, 153, 0.48);
+  --checkin-bg: rgba(23, 30, 42, 0.94);
+  --checkin-border: rgba(223, 183, 114, 0.28);
+  --checkin-done-bg: rgba(21, 31, 34, 0.94);
+  --checkin-done-border: rgba(116, 176, 144, 0.34);
 
-  --auth-bg: radial-gradient(circle at 16% 18%, rgba(56, 189, 248, 0.18), transparent 44%),
-             radial-gradient(circle at 84% 82%, rgba(251, 191, 36, 0.12), transparent 46%),
+  --auth-bg: radial-gradient(circle at 18% 18%, rgba(223, 183, 114, 0.09), transparent 46%),
+             radial-gradient(circle at 82% 82%, rgba(125, 168, 196, 0.08), transparent 48%),
              var(--bg);
-  --leader-bg: linear-gradient(160deg, #1A2D4F 0%, var(--surface) 100%);
-  --leader-date-bg: linear-gradient(160deg, #102B2B 0%, var(--surface) 100%);
-  --self-card-bg: linear-gradient(160deg, #1A2D4F 0%, var(--surface) 100%);
-  --polaroid-bg: #152238;
-  --polaroid-photo-bg: #0A1120;
-  --tag-overlay-bg: rgba(7, 12, 23, 0.88);
-  --backdrop-bg: rgba(3, 7, 16, 0.80);
+  --leader-bg: linear-gradient(165deg, #212A39 0%, var(--surface) 100%);
+  --leader-date-bg: linear-gradient(165deg, #192929 0%, var(--surface) 100%);
+  --self-card-bg: linear-gradient(165deg, #222B3B 0%, var(--surface) 100%);
+  --polaroid-bg: #1B2330;
+  --polaroid-photo-bg: #101620;
+  --tag-overlay-bg: rgba(14, 19, 27, 0.86);
+  --backdrop-bg: rgba(8, 11, 16, 0.78);
 
-  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.36);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.48);
-  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.65);
-  --radius: 15px;
-  --radius-sm: 10px;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.56);
+  --radius: 13px;
+  --radius-sm: 9px;
 }
 
-/* 淡色系：溫潤暖色調 */
+/* 淡色系：和紙日和（生成り和紙 × 朱柿 × 藍鐵 × 松葉綠） */
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #FAF5EC;
-  --bg-elevated: #F3EAD9;
-  --surface: #FFFFFF;
-  --surface-warm: #F6EFE4;
-  --surface-hover: #ECE1D1;
-  --input-bg: #FFFFFF;
-  --topbar-bg: rgba(250, 245, 236, 0.94);
+  --bg: #F6F2E9;
+  --bg-elevated: #EEE7D9;
+  --surface: #FFFDFA;
+  --surface-warm: #F5EFE4;
+  --surface-hover: #ECE3D3;
+  --input-bg: #FFFEFC;
+  --topbar-bg: rgba(246, 242, 233, 0.92);
 
-  --accent: #C85A32;
-  --accent-hover: #B14A25;
-  --accent-text: #FFFFFF;
-  --accent-soft: #FDECE4;
+  --accent: #A84432;
+  --accent-hover: #8F3727;
+  --accent-text: #FFFDF9;
+  --accent-soft: rgba(168, 68, 50, 0.10);
 
-  --secondary: #D97706;
-  --secondary-hover: #B86104;
-  --secondary-text: #FFFFFF;
-  --secondary-soft: #FEF3C7;
+  --secondary: #3E5C76;
+  --secondary-hover: #304A61;
+  --secondary-text: #FFFDF9;
+  --secondary-soft: rgba(62, 92, 118, 0.10);
 
-  --sage: #1E7E54;
-  --sage-soft: #E3F5EC;
-  --sage-text: #166542;
+  --sage: #3E6E57;
+  --sage-soft: rgba(62, 110, 87, 0.11);
+  --sage-text: #2B513F;
 
-  --sky: #1D5EC2;
-  --sky-soft: #E5F0FE;
+  --sky: #3F688B;
+  --sky-soft: rgba(63, 104, 139, 0.10);
 
-  --rose: #BE123C;
-  --rose-soft: #FFE4E9;
+  --rose: #A83A44;
+  --rose-soft: rgba(168, 58, 68, 0.10);
 
-  --text: #3B2D22;
-  --text-strong: #23180F;
-  --text-muted: #766252;
-  --text-faint: #9B8776;
+  --text: #3A312A;
+  --text-strong: #231C16;
+  --text-muted: #756A5F;
+  --text-faint: #9C9083;
 
-  --border: #E5D9C8;
-  --border-strong: #D0BEAA;
+  --border: #E5DDD0;
+  --border-strong: #D3C7B5;
 
-  --hero-bg: linear-gradient(135deg, #FFF8EE 0%, #FDECD7 55%, #F8E2C8 100%);
-  --hero-border: #E6C7A3;
-  --hero-sub-bg: rgba(255, 255, 255, 0.72);
+  --hero-bg: linear-gradient(180deg, #FFFEFB 0%, #FAF4E8 100%);
+  --hero-border: #DFD2BC;
+  --hero-sub-bg: rgba(245, 238, 224, 0.72);
 
-  --checkin-bg: linear-gradient(135deg, #FFF3E0 0%, #FDE4D3 100%);
-  --checkin-border: #E7B38B;
-  --checkin-done-bg: linear-gradient(135deg, #E8F7EF 0%, #FEF6E4 100%);
-  --checkin-done-border: #8CD3AE;
+  --checkin-bg: rgba(255, 253, 249, 0.96);
+  --checkin-border: #DECBB4;
+  --checkin-done-bg: rgba(251, 253, 250, 0.96);
+  --checkin-done-border: #B6D3C3;
 
-  --auth-bg: radial-gradient(circle at 16% 18%, rgba(217, 119, 6, 0.14), transparent 42%),
-             radial-gradient(circle at 84% 82%, rgba(200, 90, 50, 0.13), transparent 46%),
+  --auth-bg: radial-gradient(circle at 18% 18%, rgba(168, 68, 50, 0.08), transparent 44%),
+             radial-gradient(circle at 82% 82%, rgba(62, 92, 118, 0.07), transparent 46%),
              var(--bg);
-  --leader-bg: linear-gradient(160deg, #FFF7E6 0%, #FFFFFF 100%);
-  --leader-date-bg: linear-gradient(160deg, #EEFBF4 0%, #FFFFFF 100%);
-  --self-card-bg: linear-gradient(160deg, #FFF4E8 0%, #FFFFFF 100%);
-  --polaroid-bg: #FFFFFF;
-  --polaroid-photo-bg: #EFE7DB;
-  --tag-overlay-bg: rgba(59, 45, 34, 0.86);
-  --backdrop-bg: rgba(35, 24, 15, 0.56);
+  --leader-bg: linear-gradient(180deg, #FFFBF3 0%, #FFFDFA 100%);
+  --leader-date-bg: linear-gradient(180deg, #F4FAF6 0%, #FFFDFA 100%);
+  --self-card-bg: linear-gradient(180deg, #FFF9F2 0%, #FFFDFA 100%);
+  --polaroid-bg: #FFFDFA;
+  --polaroid-photo-bg: #EFE9DD;
+  --tag-overlay-bg: rgba(43, 35, 29, 0.84);
+  --backdrop-bg: rgba(35, 28, 22, 0.52);
 
-  --shadow-sm: 0 2px 10px rgba(74, 48, 24, 0.07);
-  --shadow-md: 0 8px 24px rgba(74, 48, 24, 0.11);
-  --shadow-lg: 0 18px 44px rgba(74, 48, 24, 0.18);
+  --shadow-sm: 0 2px 8px rgba(58, 45, 32, 0.06);
+  --shadow-md: 0 8px 22px rgba(58, 45, 32, 0.10);
+  --shadow-lg: 0 18px 42px rgba(58, 45, 32, 0.16);
 }
 
 * { box-sizing: border-box; }
@@ -143,64 +143,71 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.65;
+  line-height: 1.7;
+  letter-spacing: 0.015em;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
-.serif { font-family: 'Noto Serif TC', Georgia, serif; }
+.serif { font-family: 'Noto Serif TC', Georgia, serif; letter-spacing: 0.045em; }
 .mono { font-family: 'JetBrains Mono', monospace; }
 .hidden { display: none !important; }
-.muted-text { color: var(--text-muted); font-size: 0.87rem; }
+.muted-text { color: var(--text-muted); font-size: 0.86rem; }
 
-/* Buttons */
+/* Buttons — 日式克制線條與優雅觸感 */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 16px;
-  border-radius: 10px;
+  padding: 8px 16px;
+  border-radius: 9px;
   border: 1px solid transparent;
-  font-size: 0.91rem;
-  font-weight: 700;
+  font-size: 0.89rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   font-family: inherit;
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.16s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
   white-space: nowrap;
 }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-lg { padding: 12px 22px; font-size: 1rem; }
-.btn-sm { padding: 7px 13px; font-size: 0.84rem; }
-.btn-xs { padding: 5px 10px; font-size: 0.79rem; border-radius: 8px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-lg { padding: 12px 22px; font-size: 0.98rem; }
+.btn-sm { padding: 7px 13px; font-size: 0.83rem; }
+.btn-xs { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
 
 .btn-primary {
   background: var(--accent);
   color: var(--accent-text);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 .btn-secondary {
-  background: var(--secondary);
-  color: var(--secondary-text);
-}
-.btn-secondary:hover:not(:disabled) {
-  background: var(--secondary-hover);
-  transform: translateY(-1px);
-}
-.btn-outline {
   background: var(--surface-warm);
   color: var(--text-strong);
   border-color: var(--border-strong);
 }
-.btn-outline:hover:not(:disabled) {
+.btn-secondary:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--surface-warm);
+  border-color: var(--accent);
+  color: var(--text-strong);
 }
 .btn-ghost {
   background: transparent;
@@ -485,8 +492,8 @@ html, body {
   top: 0;
   z-index: 40;
   background: var(--topbar-bg);
-  backdrop-filter: blur(12px);
-  border-bottom: 1.5px solid var(--border);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
 }
 .topbar-inner {
   max-width: 1180px;
@@ -601,40 +608,50 @@ html, body {
    - 日期投票：傳統春節老掛曆紙板 (calendar-paper-bg.jpg)
    ========================================================================== */
 
-/* 1. 簽到本：90 年代實木課桌桌面 */
+/* 1. 簽到本：90 年代實木課桌桌面（日式工藝細修：暗色胡桃木紋／淡色暖檜原木） */
 .retro-desk-board {
   position: relative;
   padding: 22px 22px 6px;
   border-radius: 12px;
-  border: 12px solid #7C4F28;
-  border-top-color: #9A673B;
-  border-left-color: #8B5B30;
-  border-right-color: #623D1D;
-  border-bottom-color: #523115;
+  border: 9px solid #8D6A47;
+  border-top-color: #A47E58;
+  border-left-color: #96724D;
+  border-right-color: #745537;
+  border-bottom-color: #65482D;
   background-image:
-    radial-gradient(ellipse at 50% 25%, rgba(255, 246, 224, 0.08) 0%, rgba(45, 22, 6, 0.28) 100%),
+    radial-gradient(ellipse at 50% 25%, rgba(255, 250, 238, 0.14) 0%, rgba(74, 48, 22, 0.22) 100%),
     url('assets/wood-desk-bg.jpg');
   background-size: cover, 420px 420px;
   background-repeat: no-repeat, repeat;
   box-shadow:
-    inset 0 5px 18px rgba(36, 17, 4, 0.50),
-    0 12px 30px rgba(0, 0, 0, 0.34);
+    inset 0 4px 16px rgba(48, 28, 10, 0.36),
+    inset 0 0 0 1px rgba(255, 245, 224, 0.18),
+    0 12px 28px rgba(34, 22, 12, 0.16);
 }
 [data-theme="dark"] .retro-desk-board {
+  border-color: #463322;
+  border-top-color: #59412C;
+  border-left-color: #4E3926;
+  border-right-color: #36271A;
+  border-bottom-color: #2D2015;
   background-image:
-    linear-gradient(180deg, rgba(18, 12, 8, 0.34) 0%, rgba(14, 9, 6, 0.44) 100%),
+    linear-gradient(180deg, rgba(16, 12, 9, 0.56) 0%, rgba(12, 9, 7, 0.64) 100%),
     url('assets/wood-desk-bg.jpg');
+  box-shadow:
+    inset 0 5px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(223, 183, 114, 0.12),
+    0 14px 32px rgba(0, 0, 0, 0.45);
 }
 .retro-desk-board .checkin-banner,
 .retro-desk-board .hero-card,
 .retro-desk-board .card {
-  box-shadow: 0 8px 22px rgba(24, 11, 3, 0.34);
+  box-shadow: 0 6px 20px rgba(24, 15, 8, 0.22);
 }
 [data-theme="dark"] .retro-desk-board .checkin-banner {
-  background: linear-gradient(135deg, rgba(13, 27, 50, 0.94) 0%, rgba(18, 37, 64, 0.94) 100%);
+  background: rgba(23, 30, 42, 0.94);
 }
 [data-theme="dark"] .retro-desk-board .checkin-banner.is-checked-in {
-  background: linear-gradient(135deg, rgba(11, 35, 34, 0.94) 0%, rgba(14, 30, 50, 0.94) 100%);
+  background: rgba(21, 31, 34, 0.95);
 }
 
 /* 2. 通訊錄：30 年前泛黃橫線通訊錄活頁本 */
@@ -642,67 +659,79 @@ html, body {
   position: relative;
   padding: 24px 22px 26px 46px;
   border-radius: 6px 12px 12px 6px;
-  border: 9px solid #6E472B;
-  border-left: 22px solid #592B20;
+  border: 8px solid #7C5A3D;
+  border-left: 20px solid #5D3428;
   background-image:
-    linear-gradient(90deg, transparent 0, transparent 22px, rgba(185, 62, 54, 0.48) 22px, rgba(185, 62, 54, 0.48) 24px, transparent 24px, transparent 27px, rgba(185, 62, 54, 0.30) 27px, rgba(185, 62, 54, 0.30) 28.5px, transparent 28.5px),
-    radial-gradient(ellipse at 50% 40%, rgba(255, 250, 236, 0.14) 0%, rgba(86, 58, 26, 0.18) 100%),
+    linear-gradient(90deg, transparent 0, transparent 22px, rgba(168, 68, 50, 0.42) 22px, rgba(168, 68, 50, 0.42) 23.5px, transparent 23.5px, transparent 26.5px, rgba(168, 68, 50, 0.24) 26.5px, rgba(168, 68, 50, 0.24) 27.5px, transparent 27.5px),
+    radial-gradient(ellipse at 50% 40%, rgba(255, 252, 242, 0.18) 0%, rgba(92, 66, 36, 0.14) 100%),
     url('assets/notebook-paper-bg.jpg');
   background-size: 100% 100%, cover, 384px 384px;
   background-repeat: no-repeat, no-repeat, repeat;
   box-shadow:
-    inset 10px 0 18px rgba(56, 28, 12, 0.28),
-    inset 0 3px 12px rgba(56, 36, 14, 0.22),
-    0 12px 30px rgba(0, 0, 0, 0.34);
+    inset 10px 0 16px rgba(56, 32, 16, 0.22),
+    0 12px 28px rgba(34, 22, 12, 0.16);
 }
 [data-theme="dark"] .retro-notebook-board {
+  border-color: #4A3828;
+  border-left-color: #3D221B;
   background-image:
-    linear-gradient(90deg, transparent 0, transparent 22px, rgba(215, 86, 76, 0.42) 22px, rgba(215, 86, 76, 0.42) 24px, transparent 24px, transparent 27px, rgba(215, 86, 76, 0.26) 27px, rgba(215, 86, 76, 0.26) 28.5px, transparent 28.5px),
-    linear-gradient(180deg, rgba(40, 30, 18, 0.32) 0%, rgba(30, 22, 14, 0.38) 100%),
+    linear-gradient(90deg, transparent 0, transparent 22px, rgba(196, 92, 78, 0.36) 22px, rgba(196, 92, 78, 0.36) 23.5px, transparent 23.5px, transparent 26.5px, rgba(196, 92, 78, 0.20) 26.5px, rgba(196, 92, 78, 0.20) 27.5px, transparent 27.5px),
+    linear-gradient(180deg, rgba(24, 18, 13, 0.50) 0%, rgba(18, 14, 10, 0.56) 100%),
     url('assets/notebook-paper-bg.jpg');
+  box-shadow:
+    inset 10px 0 20px rgba(0, 0, 0, 0.45),
+    0 14px 32px rgba(0, 0, 0, 0.42);
 }
 .retro-notebook-board::before {
   content: '';
   position: absolute;
   top: 28px;
   bottom: 28px;
-  left: -16px;
-  width: 10px;
-  background-image: radial-gradient(circle, #D8C4A0 0, #B29468 45%, #3B1B14 60%, transparent 66%);
-  background-size: 10px 58px;
+  left: -15px;
+  width: 9px;
+  background-image: radial-gradient(circle, #D8C5A5 0, #AA8F68 45%, #341A14 60%, transparent 66%);
+  background-size: 9px 58px;
   background-repeat: repeat-y;
   pointer-events: none;
 }
 .retro-notebook-board .cm-card {
-  box-shadow: 0 6px 18px rgba(42, 24, 8, 0.24);
+  box-shadow: 0 5px 16px rgba(36, 22, 10, 0.18);
 }
 
-/* 4. 餐廳推薦：90 年代懷舊餐館溫潤棉麻格紋桌布＋原木餐桌沿 */
+/* 4. 餐廳推薦：90 年代懷舊餐館溫潤棉麻格紋桌布＋深胡桃餐桌沿 */
 .retro-tablecloth-board {
   position: relative;
   padding: 26px 24px 28px;
   border-radius: 12px;
-  border: 12px solid #5F341D;
-  border-top-color: #7B4729;
-  border-left-color: #6E3E23;
-  border-right-color: #492614;
-  border-bottom-color: #3D1F10;
+  border: 10px solid #6E452C;
+  border-top-color: #845538;
+  border-left-color: #794D32;
+  border-right-color: #563420;
+  border-bottom-color: #492B1A;
   background-image:
-    radial-gradient(ellipse at center, rgba(255, 245, 232, 0.08) 0%, rgba(44, 16, 10, 0.32) 100%),
+    radial-gradient(ellipse at center, rgba(255, 248, 238, 0.14) 0%, rgba(56, 24, 18, 0.28) 100%),
     url('assets/gingham-table-bg.jpg');
   background-size: cover, 160px 160px;
   background-repeat: no-repeat, repeat;
   box-shadow:
-    inset 0 6px 20px rgba(34, 12, 6, 0.52),
-    0 14px 32px rgba(0, 0, 0, 0.36);
+    inset 0 5px 18px rgba(38, 16, 10, 0.42),
+    0 12px 28px rgba(34, 22, 12, 0.18);
 }
 [data-theme="dark"] .retro-tablecloth-board {
+  border-color: #462D1F;
+  border-top-color: #573827;
+  border-left-color: #4E3223;
+  border-right-color: #352117;
+  border-bottom-color: #2B1A12;
   background-image:
-    linear-gradient(180deg, rgba(26, 10, 8, 0.32) 0%, rgba(20, 8, 8, 0.42) 100%),
+    linear-gradient(180deg, rgba(22, 11, 10, 0.48) 0%, rgba(16, 8, 8, 0.56) 100%),
     url('assets/gingham-table-bg.jpg');
+  box-shadow:
+    inset 0 6px 22px rgba(0, 0, 0, 0.55),
+    0 14px 32px rgba(0, 0, 0, 0.45);
 }
 .retro-tablecloth-board .rest-card {
-  box-shadow: 0 10px 26px rgba(28, 10, 6, 0.38);
+  box-shadow: 0 8px 24px rgba(24, 10, 6, 0.30);
 }
 
 /* 5. 日期投票：30 年前台灣傳統春節老掛曆紙板 */
@@ -710,58 +739,62 @@ html, body {
   position: relative;
   padding: 0 22px 26px;
   border-radius: 10px;
-  border: 9px solid #8E5E36;
+  border: 8px solid #96714B;
   border-top: none;
   background-image:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 250, 238, 0.14) 0%, rgba(110, 74, 34, 0.18) 100%),
+    radial-gradient(ellipse at 50% 45%, rgba(255, 252, 242, 0.18) 0%, rgba(110, 78, 42, 0.14) 100%),
     url('assets/calendar-paper-bg.jpg');
   background-size: cover, 384px 384px;
   background-repeat: no-repeat, repeat;
   box-shadow:
-    inset 0 4px 14px rgba(82, 46, 18, 0.24),
-    0 14px 32px rgba(0, 0, 0, 0.35);
+    inset 0 4px 12px rgba(78, 48, 22, 0.18),
+    0 12px 28px rgba(34, 22, 12, 0.16);
   overflow: hidden;
 }
 [data-theme="dark"] .retro-calendar-board {
+  border-color: #4B3827;
   background-image:
-    linear-gradient(180deg, rgba(36, 26, 16, 0.32) 0%, rgba(28, 20, 14, 0.38) 100%),
+    linear-gradient(180deg, rgba(24, 18, 13, 0.48) 0%, rgba(18, 14, 10, 0.54) 100%),
     url('assets/calendar-paper-bg.jpg');
+  box-shadow:
+    inset 0 4px 18px rgba(0, 0, 0, 0.42),
+    0 14px 32px rgba(0, 0, 0, 0.44);
 }
 .retro-cal-bar {
   margin: 0 -22px 22px;
   padding: 12px 24px;
-  background: linear-gradient(180deg, #A92525 0%, #861B1B 65%, #6B1313 100%);
-  border-bottom: 3px solid #D9A94E;
+  background: linear-gradient(180deg, #982A26 0%, #7C1F1C 70%, #661816 100%);
+  border-bottom: 2px solid #D4B26A;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  box-shadow: 0 4px 12px rgba(42, 10, 10, 0.42);
+  box-shadow: 0 3px 10px rgba(42, 12, 10, 0.34);
 }
 .retro-cal-label {
-  color: #FEF3C7;
-  font-size: 0.96rem;
+  color: #FBF3E0;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.10em;
   text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
 }
 .retro-cal-ring {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   flex-shrink: 0;
   background: radial-gradient(circle at 38% 35%, #2B1710 0%, #170C08 55%, #000000 100%);
-  border: 3px solid #E5C170;
-  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.45);
+  border: 2.5px solid #DFBD76;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 .retro-calendar-board .date-card {
-  box-shadow: 0 8px 22px rgba(46, 22, 8, 0.28);
+  box-shadow: 0 6px 20px rgba(36, 20, 8, 0.22);
 }
 
 .demo-banner {
   background: var(--secondary-soft);
-  border: 1.5px solid var(--secondary);
+  border: 1px solid var(--secondary);
   color: var(--text-strong);
   border-radius: var(--radius);
   padding: 12px 16px;
@@ -775,13 +808,14 @@ html, body {
 }
 .demo-banner span { display: block; font-size: 0.82rem; color: var(--text-muted); }
 
-/* Check-in Welcome Banner */
+/* Check-in Welcome Banner — 日式沉穩絲帶卡片 */
 .checkin-banner {
   background: var(--checkin-bg);
-  border: 1.5px solid var(--checkin-border);
-  border-radius: 18px;
-  padding: 18px 22px;
-  margin-bottom: 18px;
+  border: 1px solid var(--checkin-border);
+  border-left: 3.5px solid var(--accent);
+  border-radius: 13px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -791,54 +825,56 @@ html, body {
 .checkin-banner.is-checked-in {
   background: var(--checkin-done-bg);
   border-color: var(--checkin-done-border);
+  border-left-color: var(--sage);
 }
 .checkin-banner-eyebrow {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.79rem;
+  font-weight: 600;
   color: var(--accent);
+  letter-spacing: 0.04em;
   margin-bottom: 3px;
 }
 .checkin-banner.is-checked-in .checkin-banner-eyebrow { color: var(--sage); }
 .checkin-banner h3 {
-  margin: 0 0 4px;
-  font-size: 1.18rem;
+  margin: 0;
+  font-size: 1.12rem;
   color: var(--text-strong);
 }
 .checkin-banner p {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   color: var(--text-muted);
 }
 .checkin-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* 🖍️ 班級留言板（校園黑板風，放置於簽到條與公告欄之間） */
+/* 🖍️ 班級留言板（日式教室黑板：霧面墨綠黑板 × 細緻杉木邊框 × 柔和粉筆色） */
 .class-board {
   position: relative;
-  background: linear-gradient(145deg, #132A23 0%, #0D1F1B 55%, #112620 100%);
-  border: 2.5px solid #8F643A;
-  border-bottom: 6px solid #724D2A;
-  border-radius: 18px;
+  background: linear-gradient(155deg, #1A3128 0%, #142620 58%, #182D25 100%);
+  border: 2px solid #7E5E3E;
+  border-bottom: 5px solid #63482E;
+  border-radius: 13px;
   padding: 16px 20px 18px;
-  margin-bottom: 18px;
-  box-shadow: var(--shadow-md), inset 0 0 28px rgba(0, 0, 0, 0.34);
-  color: #F4F8F5;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 22px rgba(18, 10, 4, 0.34), inset 0 0 26px rgba(0, 0, 0, 0.28);
+  color: #F2F0E8;
 }
 [data-theme="light"] .class-board {
-  background: linear-gradient(145deg, #1F4738 0%, #193A2E 58%, #214B3B 100%);
-  border-color: #B47B46;
-  border-bottom-color: #8C5B2E;
-  box-shadow: var(--shadow-md), inset 0 0 24px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(155deg, #234237 0%, #1C372D 58%, #213F34 100%);
+  border-color: #9E734B;
+  border-bottom-color: #7D5836;
+  box-shadow: 0 8px 20px rgba(48, 32, 16, 0.22), inset 0 0 22px rgba(0, 0, 0, 0.22);
 }
 .class-board::after {
   content: '';
   position: absolute;
   right: 26px;
   bottom: -4px;
-  width: 38px;
-  height: 4px;
+  width: 34px;
+  height: 3.5px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #F8FAFC 0%, #FDE68A 65%, #FCA5A5 100%);
-  opacity: 0.9;
+  background: linear-gradient(90deg, #F5F2EA 0%, #E8D29B 70%, #DFA4A4 100%);
+  opacity: 0.88;
   pointer-events: none;
 }
 .class-board-head {
@@ -849,7 +885,7 @@ html, body {
   flex-wrap: wrap;
   padding-bottom: 10px;
   margin-bottom: 12px;
-  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.24);
+  border-bottom: 1px dashed rgba(242, 240, 232, 0.22);
 }
 .class-board-title-wrap {
   display: flex;
@@ -859,15 +895,14 @@ html, body {
 }
 .class-board-head h3 {
   margin: 0;
-  font-size: 1.15rem;
-  color: #FEF3C7;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  font-size: 1.1rem;
+  color: #F6E9C8;
+  letter-spacing: 0.06em;
 }
 .class-board-sub {
-  font-size: 0.82rem;
-  color: rgba(244, 248, 245, 0.78);
-  font-weight: 600;
+  font-size: 0.81rem;
+  color: rgba(242, 240, 232, 0.72);
+  font-weight: 500;
 }
 .class-board-actions {
   display: flex;
@@ -878,9 +913,9 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(242, 240, 232, 0.20);
+  border-radius: 8px;
   padding: 2px 4px;
 }
 .class-board-page-btn {
@@ -889,7 +924,7 @@ html, body {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #FEF3C7;
+  color: #F6E9C8;
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1;
@@ -900,29 +935,29 @@ html, body {
   transition: background-color 0.15s, color 0.15s;
 }
 .class-board-page-btn:hover:not(:disabled) {
-  background: rgba(253, 230, 138, 0.22);
+  background: rgba(232, 210, 155, 0.20);
   color: #FFFFFF;
 }
 .class-board-page-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.32;
   cursor: not-allowed;
 }
 .class-board-page-info {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: rgba(244, 248, 245, 0.88);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(242, 240, 232, 0.84);
   padding: 0 4px;
   min-width: 36px;
   text-align: center;
 }
 .class-board-write-btn {
-  background: #FDE68A;
-  color: #1F2937;
-  border-color: #FCD34D;
+  background: #E8D29B;
+  color: #1F180D;
+  border-color: #DFC482;
   font-weight: 700;
 }
 .class-board-write-btn:hover {
-  background: #FEF3C7;
+  background: #F2DFB0;
   transform: translateY(-1px);
 }
 .class-board-notes {
@@ -931,64 +966,64 @@ html, body {
   gap: 8px;
 }
 .chalk-note {
-  background: rgba(255, 255, 255, 0.075);
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-left: 3.5px solid #FDE68A;
-  border-radius: 10px;
-  padding: 11px 13px;
+  background: rgba(255, 252, 242, 0.055);
+  border: 1px dashed rgba(242, 240, 232, 0.22);
+  border-left: 3px solid #E5C983;
+  border-radius: 8px;
+  padding: 10px 13px;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
-.chalk-note:nth-child(2n) { border-left-color: #93C5FD; }
-.chalk-note:nth-child(3n) { border-left-color: #FCA5A5; }
+.chalk-note:nth-child(2n) { border-left-color: #8CB4C9; }
+.chalk-note:nth-child(3n) { border-left-color: #D89999; }
 .chalk-note:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.44);
+  background: rgba(255, 252, 242, 0.09);
+  border-color: rgba(242, 240, 232, 0.36);
 }
 .chalk-note-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
-  font-size: 0.84rem;
+  margin-bottom: 4px;
+  font-size: 0.83rem;
 }
-.chalk-note-head strong { color: #FEF08A; }
-.chalk-note:nth-child(2n) .chalk-note-head strong { color: #BAE6FD; }
-.chalk-note:nth-child(3n) .chalk-note-head strong { color: #FECDD3; }
+.chalk-note-head strong { color: #F0DA9E; }
+.chalk-note:nth-child(2n) .chalk-note-head strong { color: #A9CFE2; }
+.chalk-note:nth-child(3n) .chalk-note-head strong { color: #EAB4B4; }
 .chalk-note-date {
-  font-size: 0.74rem;
-  color: rgba(244, 248, 245, 0.65);
+  font-size: 0.73rem;
+  color: rgba(242, 240, 232, 0.56);
   font-family: 'JetBrains Mono', monospace;
 }
 .chalk-note-text {
   margin: 0;
   font-family: 'Noto Serif TC', Georgia, serif;
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  color: #FFFFFF;
-  line-height: 1.55;
+  color: #FAF8F2;
+  line-height: 1.58;
   overflow-wrap: anywhere;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 .chalk-empty {
   grid-column: 1 / -1;
   text-align: center;
   padding: 14px 10px;
-  font-size: 0.88rem;
-  color: rgba(244, 248, 245, 0.78);
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  border-radius: 10px;
+  font-size: 0.86rem;
+  color: rgba(242, 240, 232, 0.72);
+  border: 1px dashed rgba(242, 240, 232, 0.22);
+  border-radius: 8px;
 }
 
-/* Hero Dashboard */
+/* Hero Dashboard — 日式簡淨和紙／藍墨公告卡 */
 .hero-card {
   background: var(--hero-bg);
-  border: 1.5px solid var(--hero-border);
+  border: 1px solid var(--hero-border);
   color: var(--text-strong);
-  border-radius: 20px;
-  padding: 24px 24px 20px;
+  border-radius: 14px;
+  padding: 22px 22px 18px;
   box-shadow: var(--shadow-md);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 .hero-top {
   display: flex;
@@ -1004,10 +1039,10 @@ html, body {
   margin-bottom: 4px;
 }
 .hero-eyebrow {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.79rem;
+  font-weight: 600;
   color: var(--accent);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 .hero-title-wrap { flex: 1; min-width: 220px; }
 .hero-goal-row {
@@ -1016,14 +1051,15 @@ html, body {
   gap: 16px;
   flex-wrap: wrap;
 }
-.hero-card h2 { margin: 0; font-size: 1.48rem; color: var(--text-strong); white-space: nowrap; }
+.hero-card h2 { margin: 0; font-size: 1.4rem; color: var(--text-strong); white-space: nowrap; letter-spacing: 0.06em; }
 .hero-steps-line {
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.04rem;
+  font-weight: 600;
   color: var(--accent);
-  line-height: 1.5;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
 }
-[data-theme="light"] .hero-steps-line { color: #B9382C; }
+[data-theme="light"] .hero-steps-line { color: #8F3727; }
 .hero-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .progress-hero {
@@ -1122,11 +1158,11 @@ html, body {
 /* Cards */
 .card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 20px;
   box-shadow: var(--shadow-sm);
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 .card-header {
   display: flex;
@@ -1406,7 +1442,7 @@ html, body {
 }
 .cm-card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow-sm);
@@ -1420,7 +1456,7 @@ html, body {
   box-shadow: var(--shadow-md);
 }
 .cm-card.is-self {
-  border: 2px solid var(--accent);
+  border: 1.5px solid var(--accent);
   background: var(--self-card-bg);
 }
 .cm-self-tag {
@@ -1700,7 +1736,7 @@ html, body {
 }
 .rest-card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
   box-shadow: var(--shadow-sm);
@@ -1709,19 +1745,19 @@ html, body {
   gap: 10px;
 }
 .rest-card.is-leader {
-  border: 2px solid var(--secondary);
+  border: 1.5px solid var(--accent);
   background: var(--leader-bg);
 }
 .rest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .rest-title { margin: 0; font-size: 1.12rem; color: var(--text-strong); }
 .vote-pill {
-  background: var(--secondary-soft);
-  color: var(--secondary);
-  border: 1px solid var(--secondary);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
   padding: 4px 10px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   white-space: nowrap;
 }
 .rest-tags { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1796,7 +1832,7 @@ html, body {
 }
 .date-card {
   background: var(--surface);
-  border: 1.5px solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
   box-shadow: var(--shadow-sm);
@@ -1805,7 +1841,7 @@ html, body {
   gap: 12px;
 }
 .date-card.is-leader {
-  border: 2px solid var(--sage);
+  border: 1.5px solid var(--sage);
   background: var(--leader-date-bg);
 }
 .date-big { font-size: 1.18rem; font-weight: 700; color: var(--text-strong); }

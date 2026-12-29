@@ -179,6 +179,15 @@
     return admins.some((a) => a === me || (me.length >= 2 && a.includes(me)) || (a.length >= 2 && me.includes(a)));
   }
 
+  function canEditClassmate(c) {
+    if (!c) return false;
+    if (isAdminUser()) return true;
+    const me = normalizeName(state.nickname);
+    if (!me) return false;
+    const target = normalizeName(c.name);
+    return Boolean(target && (target === me || (me.length >= 2 && target.includes(me)) || (target.length >= 2 && me.includes(target))));
+  }
+
   function canDeleteMemory(m) {
     if (!m) return false;
     const me = normalizeName(state.nickname);
@@ -201,10 +210,10 @@
     state.theme = next;
     document.documentElement.setAttribute('data-theme', next);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#070C17' : '#FAF5EC');
+    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#0E131B' : '#F6F2E9');
     $$('[data-toggle-theme]').forEach((btn) => {
       btn.textContent = next === 'dark' ? '☀️ 淡色' : '🌙 暗色';
-      btn.title = next === 'dark' ? '切換為暖色調淡色介面' : '切換為藍黑高對比暗色介面';
+      btn.title = next === 'dark' ? '切換為和紙日和淡色介面' : '切換為深夜喫茶暗色介面';
     });
     try { localStorage.setItem(STORAGE_KEYS.THEME, next); } catch (_) {}
   }
@@ -789,6 +798,7 @@
 
     grid.innerHTML = filtered.map((c) => {
       const isSelf = myCard && myCard.id === c.id;
+      const canEdit = canEditClassmate(c);
       const isSigned = c.status === '已聯繫' || c.status === '已確認出席' || c.status === '無法出席';
       const phoneDisp = formatPhoneDisplay(c.phone8);
       const dialDigits = phoneDisp.replace(/[^\d]/g, '');
@@ -803,7 +813,7 @@
               ${isSigned ? `<span class="cm-signed-tag">✅ 已簽到</span>` : ''}
               ${isSelf ? `<span class="cm-self-tag">⭐ 我</span>` : ''}
             </div>
-            <button type="button" class="btn btn-xs ${isSelf ? 'btn-primary' : 'btn-outline'}" data-edit-cm="${esc(c.id)}">✏️ 修改</button>
+            ${canEdit ? `<button type="button" class="btn btn-xs ${isSelf ? 'btn-primary' : 'btn-outline'}" data-edit-cm="${esc(c.id)}">✏️ 修改</button>` : ''}
           </div>
           <div class="cm-info">
             ${c.contact ? `
@@ -1342,7 +1352,9 @@
       handleNavBack({ fromPopstate: true });
     });
 
-    $('#btn-logout').addEventListener('click', () => leaveApp());
+    $('#btn-logout').addEventListener('click', () => {
+      if (confirm('確定要登出或切換帳號嗎？')) leaveApp();
+    });
     $('#btn-refresh').addEventListener('click', () => syncAll(false));
 
     $('#btn-user-badge').addEventListener('click', () => {
@@ -1394,7 +1406,7 @@
 
       try {
         if (id) {
-          const payload = { id, name, status: '已確認出席', contact, phone8, owner: email, note, updatedBy: name || state.nickname };
+          const payload = { id, name, status: '已確認出席', contact, phone8, owner: email, note, actor: state.nickname || name, updatedBy: name || state.nickname };
           await mutate('updateClassmate', payload, () => {
             const c = state.data.classmates.find((x) => x.id === id);
             if (c) Object.assign(c, payload, { phone8: phoneRaw, updatedAt: formatNow() });
@@ -1457,7 +1469,7 @@
       if (themeBtn) {
         const next = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme(next);
-        toast(next === 'dark' ? '🌙 已切換為「藍黑高對比」暗色系' : '☀️ 已切換為「暖色調」淡色系');
+        toast(next === 'dark' ? '🌙 已切換為「深夜喫茶・藍墨」暗色系' : '☀️ 已切換為「和紙日和」淡色系');
         return;
       }
 
@@ -1502,6 +1514,10 @@
       if (!editBtn) return;
       const c = state.data.classmates.find((x) => x.id === editBtn.dataset.editCm);
       if (!c) return;
+      if (!canEditClassmate(c)) {
+        toast('只能修改自己的聯絡資料喔！', 'error');
+        return;
+      }
       $('#modal-classmate-title').textContent = `✏️ 修改：${c.name}`;
       $('#cm-id').value = c.id;
       $('#cm-name').value = c.name;
@@ -1539,6 +1555,7 @@
         contact,
         owner: email,
         note: $('#cm-note').value.trim(),
+        actor: state.nickname,
         updatedBy: state.nickname
       };
       try {
