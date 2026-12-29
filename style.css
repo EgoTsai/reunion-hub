@@ -634,6 +634,143 @@ html, body {
 }
 .checkin-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* 🖍️ 班級留言板（校園黑板風，放置於簽到條與公告欄之間） */
+.class-board {
+  position: relative;
+  background: linear-gradient(145deg, #132A23 0%, #0D1F1B 55%, #112620 100%);
+  border: 2.5px solid #8F643A;
+  border-bottom: 6px solid #724D2A;
+  border-radius: 18px;
+  padding: 16px 20px 18px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-md), inset 0 0 28px rgba(0, 0, 0, 0.34);
+  color: #F4F8F5;
+}
+[data-theme="light"] .class-board {
+  background: linear-gradient(145deg, #1F4738 0%, #193A2E 58%, #214B3B 100%);
+  border-color: #B47B46;
+  border-bottom-color: #8C5B2E;
+  box-shadow: var(--shadow-md), inset 0 0 24px rgba(0, 0, 0, 0.24);
+}
+.class-board::after {
+  content: '';
+  position: absolute;
+  right: 26px;
+  bottom: -4px;
+  width: 38px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #F8FAFC 0%, #FDE68A 65%, #FCA5A5 100%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.class-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.24);
+}
+.class-board-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.class-board-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: #FEF3C7;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.class-board-sub {
+  font-size: 0.82rem;
+  color: rgba(244, 248, 245, 0.78);
+  font-weight: 600;
+}
+.class-board-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.class-board-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #F4F8F5;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.class-board-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #FDE68A;
+}
+.class-board-write-btn {
+  background: #FDE68A;
+  color: #1F2937;
+  border-color: #FCD34D;
+  font-weight: 700;
+}
+.class-board-write-btn:hover {
+  background: #FEF3C7;
+  transform: translateY(-1px);
+}
+.class-board-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+.chalk-note {
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-left: 3.5px solid #FDE68A;
+  border-radius: 10px;
+  padding: 11px 13px;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.chalk-note:nth-child(2n) { border-left-color: #93C5FD; }
+.chalk-note:nth-child(3n) { border-left-color: #FCA5A5; }
+.chalk-note:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.44);
+}
+.chalk-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+}
+.chalk-note-head strong { color: #FEF08A; }
+.chalk-note:nth-child(2n) .chalk-note-head strong { color: #BAE6FD; }
+.chalk-note:nth-child(3n) .chalk-note-head strong { color: #FECDD3; }
+.chalk-note-date {
+  font-size: 0.74rem;
+  color: rgba(244, 248, 245, 0.65);
+  font-family: 'JetBrains Mono', monospace;
+}
+.chalk-note-text {
+  margin: 0;
+  font-family: 'Noto Serif TC', Georgia, serif;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
+}
+.chalk-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 14px 10px;
+  font-size: 0.88rem;
+  color: rgba(244, 248, 245, 0.78);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+}
+
 /* Hero Dashboard */
 .hero-card {
   background: var(--hero-bg);
@@ -1722,7 +1859,8 @@ html, body {
     font-size: 0.86rem;
   }
 
-  .hero-card, .card, .checkin-banner { padding: 16px; border-radius: 16px; }
+  .hero-card, .card, .checkin-banner, .class-board { padding: 16px; border-radius: 16px; }
+  .class-board-notes { grid-template-columns: 1fr; }
   .checkin-banner-actions { width: 100%; display: grid; grid-template-columns: 1fr; gap: 8px; }
   .checkin-banner-actions .btn { width: 100%; }
   .panel-actions { width: 100%; }

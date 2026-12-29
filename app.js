@@ -40,6 +40,7 @@
     openModals: [],
     lastHomeBackAt: 0,
     historyGuardArmed: false,
+    boardExpanded: false,
     cmFilterStatus: 'ALL',
     cmFilterStreet: '',
     cmSearch: '',
@@ -541,7 +542,7 @@
     $('#ci-note').value = cm.note || '';
   }
 
-  function openCheckinModal(forceMode = null) {
+  function openCheckinModal(forceMode = null, focusFieldId = null) {
     if (!state.data) return;
     const list = state.data.classmates || [];
     const sel = $('#ci-select-classmate');
@@ -567,6 +568,12 @@
       }
     }
     openModal('modal-checkin');
+    if (focusFieldId) {
+      setTimeout(() => {
+        const el = document.getElementById(focusFieldId);
+        if (el) { el.focus(); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      }, 120);
+    }
   }
 
   function openUploadMemoryModal() {
@@ -670,25 +677,38 @@
     }
 
     const greetingsEl = $('#signed-in-greetings');
+    const toggleAllBtn = $('#btn-board-toggle-all');
+    const writeBtn = $('#btn-board-write');
+    if (writeBtn) {
+      writeBtn.textContent = (myCard && String(myCard.note || '').trim()) ? '✏️ 修改我的話' : '✍️ 寫留言';
+    }
     if (greetingsEl) {
-      const latestGreetings = signedList
-        .filter((c) => String(c.note || '').trim().length > 0)
-        .slice(0, 3);
-      if (!latestGreetings.length) {
-        greetingsEl.classList.add('hidden');
-        greetingsEl.innerHTML = '';
+      const allGreetings = signedList.filter((c) => String(c.note || '').trim().length > 0);
+      const visibleGreetings = state.boardExpanded ? allGreetings : allGreetings.slice(0, 3);
+      setText('#class-board-sub', allGreetings.length ? `對全班說的話（共 ${allGreetings.length} 則）` : '對全班說的話');
+
+      if (toggleAllBtn) {
+        if (allGreetings.length > 3) {
+          toggleAllBtn.classList.remove('hidden');
+          toggleAllBtn.textContent = state.boardExpanded ? '只看最新 3 則' : `看全部 (${allGreetings.length})`;
+        } else {
+          toggleAllBtn.classList.add('hidden');
+        }
+      }
+
+      if (!visibleGreetings.length) {
+        greetingsEl.innerHTML = `<div class="chalk-empty">黑板還空空的，點右上角「✍️ 寫留言」對全班同學喊一聲吧！</div>`;
       } else {
-        greetingsEl.classList.remove('hidden');
-        greetingsEl.innerHTML = latestGreetings.map((c) => {
+        greetingsEl.innerHTML = visibleGreetings.map((c) => {
           const icon = c.status === '已確認出席' ? '🎉' : '✅';
           const dt = formatDisplayDate(c.updatedAt);
           return `
-            <div class="greeting-card">
-              <div class="greeting-head">
+            <div class="chalk-note">
+              <div class="chalk-note-head">
                 <strong>${icon} ${esc(c.name)}</strong>
-                ${dt ? `<span class="greeting-date">${esc(dt)}</span>` : ''}
+                ${dt ? `<span class="chalk-note-date">${esc(dt)}</span>` : ''}
               </div>
-              <p class="greeting-text">「${esc(c.note)}」</p>
+              <p class="chalk-note-text">「${esc(c.note)}」</p>
             </div>`;
         }).join('');
       }
@@ -1275,10 +1295,19 @@
       }
     });
 
-    // Check-in triggers
+    // Check-in & Class Board triggers
     $('#btn-open-checkin').addEventListener('click', () => openCheckinModal());
     $('#btn-banner-checkin').addEventListener('click', () => openCheckinModal());
     $('#btn-cm-checkin').addEventListener('click', () => openCheckinModal());
+    const boardWriteBtn = $('#btn-board-write');
+    if (boardWriteBtn) boardWriteBtn.addEventListener('click', () => openCheckinModal(null, 'ci-note'));
+    const boardToggleBtn = $('#btn-board-toggle-all');
+    if (boardToggleBtn) {
+      boardToggleBtn.addEventListener('click', () => {
+        state.boardExpanded = !state.boardExpanded;
+        renderOverview();
+      });
+    }
     $('#ci-tab-existing').addEventListener('click', () => setCheckinMode('existing'));
     $('#ci-tab-new').addEventListener('click', () => setCheckinMode('new'));
     $('#ci-select-classmate').addEventListener('change', populateCheckinFromSelected);
