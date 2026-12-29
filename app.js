@@ -14,13 +14,13 @@
     API_URL: 'reunion_api_url',
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
-    THEME: 'reunion_theme',
+    THEME: 'reunion_theme_v2',
     DEMO_DATA: 'reunion_demo_data_v3'
   };
 
   const state = {
     mode: 'live', // 'live' | 'demo'
-    theme: 'dark', // 'dark' (藍黑高對比) | 'light' (暖色淡色)
+    theme: 'light', // 預設 'light' (暖色淡色) | 'dark' (藍黑高對比)
     apiUrl: '',
     passcode: '',
     nickname: '',
@@ -44,6 +44,7 @@
   // ---------- Helpers ----------
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  function setText(sel, val) { const el = $(sel); if (el) el.textContent = val; }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -504,11 +505,11 @@
     const searching = cm.filter((c) => c.status === '尋找中').length;
     const pending = cm.filter((c) => c.status === '未聯繫').length;
 
-    $('#kpi-total').textContent = String(total);
-    $('#kpi-confirmed').textContent = String(confirmed);
-    $('#kpi-contacted').textContent = String(contacted);
-    $('#kpi-searching').textContent = String(searching);
-    $('#kpi-pending').textContent = String(pending);
+    setText('#kpi-total', String(total));
+    setText('#kpi-confirmed', String(confirmed));
+    setText('#kpi-contacted', String(contacted));
+    setText('#kpi-searching', String(searching));
+    setText('#kpi-pending', String(pending));
 
     // Signed-in classmates strip
     const signedList = cm.filter((c) => c.status === '已確認出席' || c.status === '已聯繫');
@@ -971,8 +972,8 @@
   }
 
   function init() {
-    // Initialize theme (defaults to 'dark' 藍黑高對比)
-    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+    // Initialize theme (defaults to 'light' 暖色調淡色系)
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'light';
     applyTheme(savedTheme);
 
     const hashApi = parseHashApiUrl();

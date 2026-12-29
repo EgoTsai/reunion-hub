@@ -472,17 +472,17 @@ html, body {
 .nav-tab {
   background: transparent;
   border: 1px solid transparent;
-  padding: 8px 14px;
+  padding: 7px 11px;
   border-radius: 10px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.87rem;
   font-weight: 700;
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   transition: all 0.15s;
 }
 .nav-tab:hover { background: var(--surface-warm); color: var(--text-strong); }
@@ -782,6 +782,7 @@ html, body {
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
+.panel-header > div:first-child { flex: 1; min-width: 240px; }
 .panel-header h2 { margin: 0 0 4px; font-size: 1.42rem; color: var(--text-strong); }
 .panel-sub { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
 .panel-sub strong { color: var(--accent); }
