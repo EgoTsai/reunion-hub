@@ -15,7 +15,7 @@
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
     AUTO_LOGIN: 'reunion_auto_login_v1',
-    THEME: 'reunion_theme_v2',
+    THEME: 'reunion_theme_v3',
     LIKED_MEMORIES: 'reunion_liked_memories_v1',
     DEMO_DATA: 'reunion_demo_data_v3'
   };
@@ -210,10 +210,10 @@
     state.theme = next;
     document.documentElement.setAttribute('data-theme', next);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#0E131B' : '#F6F2E9');
+    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#0A0D12' : '#EEF1F2');
     $$('[data-toggle-theme]').forEach((btn) => {
       btn.textContent = next === 'dark' ? '☀️ 淡色' : '🌙 暗色';
-      btn.title = next === 'dark' ? '切換為和紙日和淡色介面' : '切換為深夜喫茶暗色介面';
+      btn.title = next === 'dark' ? '切換為淡色光影漸層介面' : '切換為暗色曜石微光介面';
     });
     try { localStorage.setItem(STORAGE_KEYS.THEME, next); } catch (_) {}
   }
@@ -636,7 +636,12 @@
     const d = state.data;
     const s = d.settings || {};
     setText('#overview-subtitle', s['活動副標'] || CFG.APP_SUBTITLE);
-    setText('#overview-announcement', s['最新公告'] || '1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐');
+    const annEl = $('#overview-announcement');
+    const annText = String(s['最新公告'] || '').trim();
+    if (annEl) {
+      annEl.textContent = annText;
+      annEl.classList.toggle('hidden', !annText);
+    }
 
     // Update personalized Check-in CTA banner
     const myCard = findMyClassmateCard();
@@ -1469,7 +1474,7 @@
       if (themeBtn) {
         const next = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme(next);
-        toast(next === 'dark' ? '🌙 已切換為「深夜喫茶・藍墨」暗色系' : '☀️ 已切換為「和紙日和」淡色系');
+        toast(next === 'dark' ? '🌙 已切換為「曜石微光」暗色系' : '☀️ 已切換為「和霧漸層」淡色系');
         return;
       }
 
