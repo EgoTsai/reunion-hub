@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#171412" />
   <title>信班小學同學會｜全員集結協作中心</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,7 +20,7 @@
     <div class="auth-card">
       <div class="auth-badge">🏫 小學同學會專屬協作基地</div>
       <h1 id="auth-title" class="serif">信班小學同學會｜全員集結協作中心</h1>
-      <p id="auth-subtitle" class="auth-sub">目標：湊齊當年信班每一位同學，一起重溫童年時光！</p>
+      <p id="auth-subtitle" class="auth-sub">目標：湊齊當年信班每一位同學，一起簽到、更新近況、上傳回憶錄！</p>
 
       <div id="auth-api-notice" class="notice-box hidden">
         <strong>⚙️ 尚未連結 Google 雲端後端</strong>
@@ -28,8 +29,8 @@
 
       <form id="auth-form" class="auth-form">
         <div class="form-group">
-          <label for="login-nickname">你的姓名或綽號（用於認領聯繫、投票與上傳署名）</label>
-          <input id="login-nickname" type="text" placeholder="例如：小蔡、小明" required autocomplete="name" />
+          <label for="login-nickname">你的姓名或綽號（登入後可快速簽到、修改名片與上傳照片）</label>
+          <input id="login-nickname" type="text" placeholder="例如：王小明、阿蔡" required autocomplete="name" />
         </div>
 
         <div id="api-url-toggle-row" class="hidden" style="margin-bottom:10px;text-align:right;">
@@ -50,7 +51,7 @@
         </div>
 
         <div class="form-group">
-          <label for="login-passcode">籌備通關密語（保護同學通訊錄個資）</label>
+          <label for="login-passcode">籌備通關密語（保護同學通訊錄與回憶照片）</label>
           <input id="login-passcode" type="password" placeholder="請輸入籌備小組共用密語" required />
         </div>
 
@@ -63,7 +64,7 @@
       </form>
 
       <div class="auth-footer">
-        🛡️ 隱私保護架構：本網站程式碼託管於 GitHub，<strong>不含任何同學個資</strong>；所有名單與回憶照片皆安全儲存於你的私人 Google 雲端。
+        🛡️ 隱私保護架構：本網站程式碼託管於 GitHub，<strong>不含任何同學個資</strong>；所有名單與回憶照片皆安全儲存於私人 Google 雲端。
       </div>
     </div>
   </section>
@@ -84,9 +85,11 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="btn-open-checkin" class="btn btn-sm btn-primary">✍️ 上線簽到</button>
+          <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary">📷 上傳回憶錄</button>
+          <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 邀請同學</button>
           <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
-          <button id="btn-refresh" class="btn btn-sm btn-ghost" title="重新同步最新雲端資料">🔄 同步</button>
-          <button id="btn-share-invite" class="btn btn-sm btn-secondary">🔗 邀請同學</button>
+          <button id="btn-refresh" class="btn btn-sm btn-ghost" title="重新同步最新雲端資料">🔄</button>
           <button id="btn-logout" class="btn btn-sm btn-ghost" title="切換連線或登出">⚙️</button>
         </div>
       </div>
@@ -94,7 +97,7 @@
       <!-- 六大功能頁籤 -->
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
-        <button class="nav-tab" data-tab="classmates">📋 同學通訊錄 <span id="badge-classmates" class="tab-badge">0/0</span></button>
+        <button class="nav-tab" data-tab="classmates">📋 通訊錄與簽到 <span id="badge-classmates" class="tab-badge">0/0</span></button>
         <button class="nav-tab" data-tab="memories">📸 時光回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
         <button class="nav-tab" data-tab="dates">📅 日期投票</button>
@@ -107,13 +110,26 @@
       <div id="demo-banner" class="demo-banner hidden">
         <div>
           <strong>👀 目前為「體驗展示模式」（全假資料，操作僅暫存於本機瀏覽器）</strong>
-          <span>部署 Google Apps Script 後即可切換為真實雲端多人同步模式！</span>
+          <span>點擊右側按鈕即可登入真實 Google 雲端多人同步模式！</span>
         </div>
-        <button id="btn-switch-live" class="btn btn-sm btn-primary">🔗 立即連結真實雲端</button>
+        <button id="btn-switch-live" class="btn btn-sm btn-primary">🔗 切換至真實雲端</button>
       </div>
 
       <!-- 1. 進度總覽 -->
       <section id="tab-overview" class="tab-panel active">
+        <!-- 專屬簽到歡迎提示卡（引導已聯絡上的同學立即簽到／更新電話地址／自建名片） -->
+        <div id="checkin-cta-banner" class="checkin-banner">
+          <div class="checkin-banner-text">
+            <div class="checkin-banner-eyebrow">👋 歡迎回到信班同學會</div>
+            <h3 id="checkin-cta-title" class="serif">已聯絡上的同學，請先花 10 秒上線簽到！</h3>
+            <p id="checkin-cta-desc">確認出席意願、自行更新最新電話與地址；如果名單裡沒有你的名片，也能立刻建立一張新的喔！</p>
+          </div>
+          <div class="checkin-banner-actions">
+            <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到／更新我的名片</button>
+            <button id="btn-banner-upload-mem" class="btn btn-outline">📸 上傳照片到回憶錄</button>
+          </div>
+        </div>
+
         <div class="hero-card">
           <div class="hero-top">
             <div>
@@ -129,9 +145,9 @@
 
           <div class="progress-hero">
             <div class="progress-header">
-              <span class="progress-label">🎯 全員集結進度</span>
+              <span class="progress-label">🎯 全員集結與簽到進度</span>
               <span class="progress-nums">
-                <strong id="kpi-found" class="mono">0</strong> / <span id="kpi-total" class="mono">0</span> 位已聯繫上
+                <strong id="kpi-found" class="mono">0</strong> / <span id="kpi-total" class="mono">0</span> 位已歸隊簽到
                 （<span id="kpi-percent" class="mono">0%</span>）
               </span>
             </div>
@@ -139,23 +155,29 @@
               <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
             </div>
             <div class="kpi-grid">
-              <div class="kpi-box kpi-confirmed">
-                <div class="kpi-val mono" id="kpi-confirmed">0</div>
-                <div class="kpi-lbl">🎉 已確認出席</div>
+              <div class="kpi-box">
+                <div class="kpi-val mono kpi-c-sage" id="kpi-confirmed">0</div>
+                <div class="kpi-lbl">🎉 已簽到出席</div>
               </div>
-              <div class="kpi-box kpi-contacted">
-                <div class="kpi-val mono" id="kpi-contacted">0</div>
-                <div class="kpi-lbl">✅ 已聯繫上</div>
+              <div class="kpi-box">
+                <div class="kpi-val mono kpi-c-sky" id="kpi-contacted">0</div>
+                <div class="kpi-lbl">✅ 已聯繫簽到</div>
               </div>
-              <div class="kpi-box kpi-searching">
-                <div class="kpi-val mono" id="kpi-searching">0</div>
-                <div class="kpi-lbl">🔍 尋找中</div>
+              <div class="kpi-box">
+                <div class="kpi-val mono kpi-c-amber" id="kpi-searching">0</div>
+                <div class="kpi-lbl">🔍 尋找追蹤中</div>
               </div>
-              <div class="kpi-box kpi-pending">
-                <div class="kpi-val mono" id="kpi-pending">0</div>
+              <div class="kpi-box">
+                <div class="kpi-val mono kpi-c-muted" id="kpi-pending">0</div>
                 <div class="kpi-lbl">📞 尚未聯繫</div>
               </div>
             </div>
+          </div>
+
+          <!-- 已上線簽到名冊條 -->
+          <div class="signed-in-strip">
+            <span class="signed-in-label">✨ 已歸隊同學：</span>
+            <div id="signed-in-pills" class="signed-in-pills"></div>
           </div>
         </div>
 
@@ -206,8 +228,14 @@
           <!-- 最新時光回憶預覽 -->
           <div class="card">
             <div class="card-header">
-              <h3 class="serif">📸 最新時光回憶錄</h3>
-              <button class="btn btn-xs btn-primary" data-goto="memories">進入回憶相簿 →</button>
+              <div>
+                <h3 class="serif">📸 最新時光回憶錄</h3>
+                <p class="card-sub">所有同學都歡迎上傳老照片或近況合照！</p>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs btn-secondary" data-open-upload-mem="1">📷 上傳</button>
+                <button class="btn btn-xs btn-outline" data-goto="memories">全部回憶 →</button>
+              </div>
             </div>
             <div id="overview-memory-preview" class="mini-memory-grid"></div>
           </div>
@@ -226,16 +254,17 @@
         </div>
       </section>
 
-      <!-- 2. 同學通訊錄 -->
+      <!-- 2. 同學通訊錄與簽到 -->
       <section id="tab-classmates" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📋 信班同學通訊錄與尋人進度</h2>
-            <p class="panel-sub">表上市話已自動完成 1998 年台北 7 碼升 8 碼（前加 2），手機點擊號碼即可直接撥打。</p>
+            <h2 class="serif">📋 信班同學通訊錄與自助簽到</h2>
+            <p class="panel-sub">每位同學皆可自行點選<strong>「✏️ 修改電話／地址」</strong>更新近況；若名單裡沒有你的名字，請點<strong>「➕ 建立我的新名片」</strong>！</p>
           </div>
           <div class="panel-actions">
-            <button id="btn-toggle-script" class="btn btn-sm btn-outline">📞 撥打防詐騙小抄</button>
-            <button id="btn-open-add-classmate" class="btn btn-sm btn-primary">＋ 新增補漏同學</button>
+            <button id="btn-cm-checkin" class="btn btn-sm btn-primary">✍️ 我要上線簽到</button>
+            <button id="btn-open-add-classmate" class="btn btn-sm btn-secondary">➕ 建立新同學名片</button>
+            <button id="btn-toggle-script" class="btn btn-sm btn-outline">📞 撥打小抄</button>
           </div>
         </div>
 
@@ -243,7 +272,7 @@
         <div id="call-script-card" class="tip-card hidden">
           <div class="tip-title">📞 撥打老家市話「零尷尬防詐騙」開場白小抄</div>
           <p>「您好，請問這裡是 <strong>〇〇〇</strong> 同學的家嗎？打擾了！我叫 <strong>[你的名字]</strong>，是 〇〇 以前國小信班的同學，我們幾個同學最近翻到舊通訊錄想辦同學會，想問一下 〇〇 方便聯絡嗎？您可以記下我的電話或 LINE ID，讓 〇〇 有空再主動加我就好，謝謝阿姨／叔叔！」</p>
-          <div class="tip-note">💡 小技巧：先從「同條街巷」開始打（如富貴街、如意街、安康路355巷），找到 1 位往往就知道鄰居同學一家去了哪裡！</div>
+          <div class="tip-note">💡 小技巧：聯絡上之後，直接把本網站連結與密語傳給他，請他上線按「✍️ 上線簽到」順便自己更新最新電話與地址！</div>
         </div>
 
         <!-- 搜尋與篩選列 -->
@@ -253,7 +282,7 @@
             <button class="filter-chip active" data-status="ALL">全部</button>
             <button class="filter-chip" data-status="未聯繫">📞 未聯繫</button>
             <button class="filter-chip" data-status="尋找中">🔍 尋找中</button>
-            <button class="filter-chip" data-status="已聯繫">✅ 已聯繫</button>
+            <button class="filter-chip" data-status="已聯繫">✅ 已聯繫簽到</button>
             <button class="filter-chip" data-status="已確認出席">🎉 已確認出席</button>
             <button class="filter-chip" data-status="無法出席">😢 無法出席</button>
             <button class="filter-chip" data-status="MINE">🙋 我認領的</button>
@@ -274,15 +303,24 @@
 
       <!-- 3. 時光回憶錄 -->
       <section id="tab-memories" class="tab-panel">
-        <div class="panel-header memory-hero-bar">
+        <div class="panel-header">
           <div>
             <h2 class="serif">📸 信班時光回憶錄</h2>
-            <p class="panel-sub">上傳珍藏的國小照片、畢業旅行、泛黃聯絡簿或現在的近況合照，同學會當天還能直接「幻燈片大螢幕播放」！</p>
+            <p class="panel-sub">歡迎<strong>所有同學</strong>自由上傳國小老照片、畢業旅行、聯絡簿或現在近況照！同學會現場可直接開啟「幻燈片放映」一起重溫！</p>
           </div>
           <div class="panel-actions">
-            <button id="btn-start-slideshow" class="btn btn-sm btn-secondary">🎬 懷舊幻燈片播放</button>
-            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳回憶照片</button>
+            <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 懷舊幻燈片播放</button>
+            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳照片到回憶錄</button>
           </div>
+        </div>
+
+        <!-- 全體同學共創邀請小卡 -->
+        <div class="memory-invite-strip">
+          <div>
+            <strong>🌟 人人都是回憶錄作者！</strong>
+            <span>手機翻拍畢業紀念冊、抽屜裡的泛黃照片，或拍張現在的自己向老同學打招呼，點一下就能直接上傳並附上故事。</span>
+          </div>
+          <button class="btn btn-sm btn-secondary" data-open-upload-mem="1">＋ 我也要上傳回憶</button>
         </div>
 
         <div id="memory-era-filters" class="chip-group">
@@ -355,12 +393,81 @@
 
   <!-- ========== Modals 互動彈窗 ========== -->
 
-  <!-- 編輯 / 新增同學 Modal -->
+  <!-- ✨ 專屬「同學上線簽到／自建名片」Modal -->
+  <div id="modal-checkin" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="modal-checkin"></div>
+    <div class="modal-dialog modal-lg-dialog">
+      <div class="modal-header">
+        <h3 class="serif">✍️ 同學上線簽到・更新個人聯絡資訊</h3>
+        <button class="icon-close" data-close-modal="modal-checkin">✕</button>
+      </div>
+      <form id="form-checkin" class="modal-body">
+        <!-- 切換：名單內認領 vs 建立新名片 -->
+        <div class="segmented-control" role="tablist">
+          <button type="button" id="ci-tab-existing" class="seg-btn active" data-ci-mode="existing">📋 我在名單裡（簽到並更新資料）</button>
+          <button type="button" id="ci-tab-new" class="seg-btn" data-ci-mode="new">✨ 名單沒有我（建立我的新名片）</button>
+        </div>
+
+        <div id="ci-not-found-hint" class="notice-box hidden">
+          💡 舊名單裡還沒看到「<strong id="ci-hint-name"></strong>」，別擔心！直接點上方<strong>「✨ 名單沒有我（建立我的新名片）」</strong>就能加入囉！
+        </div>
+
+        <!-- 既有同學選擇器 -->
+        <div id="ci-existing-wrap" class="form-group">
+          <label for="ci-select-classmate">請先選擇你在舊通訊錄上的名字 *</label>
+          <select id="ci-select-classmate"></select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ci-name">你的正確姓名 *</label>
+            <input id="ci-name" type="text" placeholder="若舊通訊錄有錯字或破損，可直接修正" required />
+          </div>
+          <div class="form-group">
+            <label for="ci-status">簽到與出席意願 *</label>
+            <select id="ci-status">
+              <option value="已確認出席">🎉 簽到！我會盡量參加同學會</option>
+              <option value="已聯繫">✅ 先上線簽到（日期確定後再看）</option>
+              <option value="無法出席">😢 這次無法出席，但想跟大家保持聯絡</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ci-contact">手機號碼 / LINE ID（建議填寫方便聯繫）</label>
+            <input id="ci-contact" type="text" placeholder="例如：0912-345-678 / LINE: abc" />
+          </div>
+          <div class="form-group">
+            <label for="ci-phone8">聯絡市話或備用電話（可自行修改）</label>
+            <input id="ci-phone8" type="tel" placeholder="例如：02-2215-xxxx 或留空" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ci-address">目前居住城市／聯絡地址（可自行修改或只寫區域）</label>
+          <input id="ci-address" type="text" placeholder="例如：新北市新店區... 或 台北市大安區" />
+        </div>
+
+        <div class="form-group">
+          <label for="ci-note">給老同學的問候／近況／攜伴與飲食備註</label>
+          <textarea id="ci-note" rows="3" placeholder="好久不見大家！目前住〇〇、預計攜伴 1 位、吃素/不挑食..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-checkin">稍後再簽</button>
+          <button type="submit" id="btn-submit-checkin" class="btn btn-primary">🎉 完成上線簽到</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 編輯 / 新增同學名片 Modal -->
   <div id="modal-classmate" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-classmate"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="modal-classmate-title" class="serif">編輯同學資料</h3>
+        <h3 id="modal-classmate-title" class="serif">修改同學名片（電話／地址／狀態）</h3>
         <button class="icon-close" data-close-modal="modal-classmate">✕</button>
       </div>
       <form id="form-classmate" class="modal-body">
@@ -368,50 +475,56 @@
         <div class="form-row">
           <div class="form-group">
             <label for="cm-name">姓名 *</label>
-            <input id="cm-name" type="text" required />
+            <input id="cm-name" type="text" placeholder="若舊名單字跡有誤可直接修正" required />
           </div>
           <div class="form-group">
-            <label for="cm-status">聯絡狀態</label>
+            <label for="cm-status">聯絡與簽到狀態</label>
             <select id="cm-status">
               <option value="未聯繫">📞 未聯繫</option>
               <option value="尋找中">🔍 尋找中</option>
-              <option value="已聯繫">✅ 已聯繫</option>
+              <option value="已聯繫">✅ 已聯繫簽到</option>
               <option value="已確認出席">🎉 已確認出席</option>
               <option value="無法出席">😢 無法出席</option>
             </select>
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="cm-phone8">升碼 8 碼市話</label>
-            <input id="cm-phone8" type="tel" placeholder="02-2215-xxxx" />
-          </div>
-          <div class="form-group">
-            <label for="cm-phone7">原始 7 碼（留存參考）</label>
-            <input id="cm-phone7" type="text" placeholder="215xxxx" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="cm-address">現代化地址</label>
-          <input id="cm-address" type="text" placeholder="新北市新店區..." />
-        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="cm-contact">最新手機 / LINE ID</label>
-            <input id="cm-contact" type="text" placeholder="找到後填寫，方便群組聯繫" />
+            <input id="cm-contact" type="text" placeholder="當事人可直接填寫最新手機或 LINE" />
           </div>
           <div class="form-group">
-            <label for="cm-owner">認領負責聯繫人</label>
-            <input id="cm-owner" type="text" placeholder="填寫負責跟進的同學名字" />
+            <label for="cm-phone8">市話 / 聯絡電話（可自行修改）</label>
+            <input id="cm-phone8" type="tel" placeholder="02-2215-xxxx" />
           </div>
         </div>
+
         <div class="form-group">
-          <label for="cm-note">備註（鄰居線索、通話紀錄、家眷人數、飲食習慣）</label>
-          <textarea id="cm-note" rows="3" placeholder="例如：1/5 撥通媽媽接的，已留電話請對方回撥..."></textarea>
+          <label for="cm-address">聯絡地址 / 現居區域（可自行修改）</label>
+          <input id="cm-address" type="text" placeholder="新北市新店區..." />
         </div>
+
+        <div class="form-group">
+          <label for="cm-note">近況問候與備註（通話紀錄、鄰居線索、攜伴人數、飲食習慣）</label>
+          <textarea id="cm-note" rows="3" placeholder="例如：已搬到板橋、預計帶小朋友出席..."></textarea>
+        </div>
+
+        <div class="form-divider">籌備追蹤欄位（選填）</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cm-owner">認領負責聯繫人</label>
+            <input id="cm-owner" type="text" placeholder="負責聯繫的同學名字" />
+          </div>
+          <div class="form-group">
+            <label for="cm-phone7">舊通訊錄原始 7 碼（留存對照）</label>
+            <input id="cm-phone7" type="text" placeholder="215xxxx" />
+          </div>
+        </div>
+
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-classmate">取消</button>
-          <button type="submit" class="btn btn-primary">💾 儲存更新</button>
+          <button type="submit" class="btn btn-primary">💾 儲存名片更新</button>
         </div>
       </form>
     </div>
@@ -430,8 +543,8 @@
           <input id="mem-file" type="file" accept="image/*" required />
           <div id="mem-preview-empty" class="dropzone-placeholder">
             <span class="dropzone-icon">🖼️</span>
-            <strong>點此選擇或拖曳老照片 / 合照</strong>
-            <span>支援手機相簿 JPG / PNG / WebP（將自動最佳化大小並存入雲端）</span>
+            <strong>點此選擇或拖曳老照片／近況合照</strong>
+            <span>所有同學皆可上傳，支援手機相簿 JPG / PNG / WebP（自動壓縮快速存入雲端）</span>
           </div>
           <img id="mem-preview-img" class="dropzone-preview hidden" alt="預覽照片" />
         </div>
@@ -452,6 +565,10 @@
               <option value="其他回憶">💫 其他回憶</option>
             </select>
           </div>
+        </div>
+        <div class="form-group">
+          <label for="mem-uploader">提供者署名（預設為你的名字，也可代其他同學署名）</label>
+          <input id="mem-uploader" type="text" placeholder="你的姓名或綽號" required />
         </div>
         <div class="form-group">
           <label for="mem-story">這張照片的故事（當時發生什麼事？照片裡有誰？）</label>
@@ -737,14 +854,14 @@
     <div class="modal-backdrop" data-close-modal="modal-invite"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">🔗 邀請同學加入協作基地</h3>
+        <h3 class="serif">🔗 邀請已聯絡上的同學上線簽到</h3>
         <button class="icon-close" data-close-modal="modal-invite">✕</button>
       </div>
       <div class="modal-body">
-        <p class="panel-sub">複製下方訊息貼到 LINE 給剛聯繫上的同學，對方點網址就會自動帶入連線設定，只需輸入姓名與通關密語即可共同協作！</p>
+        <p class="panel-sub">複製下方訊息貼到 LINE 給已聯絡上的同學，對方點網址輸入密語後就能直接上線簽到、修改自己的電話地址，並上傳回憶錄照片！</p>
         <div class="form-group">
           <label for="invite-text">一鍵複製 LINE 邀請訊息</label>
-          <textarea id="invite-text" rows="6" readonly></textarea>
+          <textarea id="invite-text" rows="7" readonly></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-invite">關閉</button>

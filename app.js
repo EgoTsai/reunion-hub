@@ -14,7 +14,7 @@
     API_URL: 'reunion_api_url',
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
-    DEMO_DATA: 'reunion_demo_data_v1'
+    DEMO_DATA: 'reunion_demo_data_v2'
   };
 
   const state = {
@@ -29,6 +29,7 @@
     cmSearch: '',
     memFilterEra: 'ALL',
     fileFilterCat: 'ALL',
+    checkinMode: 'existing', // 'existing' | 'new'
     photoCache: new Map(), // fileId -> dataUrl
     photoLoading: new Set(),
     lightboxIndex: -1,
@@ -72,6 +73,20 @@
     return `${dateStr} (${days[d.getDay()]})`;
   }
 
+  function normalizeName(str) {
+    return String(str || '').replace(/\s+/g, '').replace(/[（(].*?[）)]/g, '').trim();
+  }
+
+  function findMyClassmateCard() {
+    if (!state.data || !state.nickname) return null;
+    const me = normalizeName(state.nickname);
+    if (!me) return null;
+    const list = state.data.classmates || [];
+    return list.find((c) => normalizeName(c.name) === me)
+      || list.find((c) => me.length >= 2 && normalizeName(c.name).includes(me))
+      || null;
+  }
+
   function toast(msg, type = 'info') {
     const container = $('#toast-container');
     const el = document.createElement('div');
@@ -82,7 +97,7 @@
       el.style.opacity = '0';
       el.style.transition = 'opacity 0.25s';
       setTimeout(() => el.remove(), 260);
-    }, 3200);
+    }, 3400);
   }
 
   function openModal(id) {
@@ -119,10 +134,10 @@
         </linearGradient>
       </defs>
       <rect width="800" height="600" fill="url(#g)"/>
-      <rect x="34" y="34" width="732" height="532" rx="18" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-dasharray="10 8"/>
+      <rect x="34" y="34" width="732" height="532" rx="18" fill="none" stroke="rgba(255,240,215,0.45)" stroke-width="3" stroke-dasharray="10 8"/>
       <text x="400" y="255" font-size="112" text-anchor="middle">${emoji}</text>
-      <text x="400" y="365" font-size="38" font-family="serif" font-weight="700" fill="#FFFFFF" text-anchor="middle">${title}</text>
-      <text x="400" y="420" font-size="22" font-family="sans-serif" fill="rgba(255,255,255,0.86)" text-anchor="middle">${sub}</text>
+      <text x="400" y="365" font-size="38" font-family="serif" font-weight="700" fill="#FAF5EC" text-anchor="middle">${title}</text>
+      <text x="400" y="420" font-size="22" font-family="sans-serif" fill="rgba(250,245,236,0.84)" text-anchor="middle">${sub}</text>
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
@@ -132,9 +147,9 @@
     if (saved) {
       try { return JSON.parse(saved); } catch (_) {}
     }
-    const p1 = makeSampleSvgPhoto('#1E3A5F', '#3B6E8C', '🏫', '六年信班畢業大合照（範例）', '1990年代・母校操場榕樹下');
-    const p2 = makeSampleSvgPhoto('#9A3412', '#D97706', '🚌', '畢業旅行遊覽車合影（範例）', '大家一起唱卡拉OK的午後');
-    const p3 = makeSampleSvgPhoto('#065F46', '#2F7A5B', '📜', '泛黃的手寫通訊錄（範例）', '一切的起點！準備找齊所有人');
+    const p1 = makeSampleSvgPhoto('#3B2A1E', '#6B482E', '🏫', '六年信班畢業大合照（範例）', '1990年代・母校操場榕樹下');
+    const p2 = makeSampleSvgPhoto('#5C2B1E', '#9C512B', '🚌', '畢業旅行遊覽車合影（範例）', '大家一起唱卡拉OK的午後');
+    const p3 = makeSampleSvgPhoto('#1F382C', '#38624D', '📜', '泛黃的手寫通訊錄（範例）', '一切的起點！準備找齊所有人');
 
     return {
       syncedAt: formatNow() + ' (展示模式)',
@@ -147,11 +162,11 @@
         '目標日期暫定': '2027年3～4月（週末午宴投票中）',
         '活動地點區域': '新北市新店區（大坪林／七張／安坑沿線）',
         'LINE群組連結': '',
-        '最新公告': '👀 這是展示模式（皆為虛構範例資料）。你可以任意測試修改尋人狀態、上傳照片到「時光回憶錄」、投票餐廳與日期！'
+        '最新公告': '👀 目前為展示模式（皆為虛構範例資料）。你可以測試「✍️ 上線簽到／建立新名片」、自行修改電話地址、以及上傳照片到「📸 時光回憶錄」！'
       },
       classmates: [
-        { id: 'C01', name: '王小明（範例）', phone8: '02-2210-0001', phone7: '2100001', address: '新北市新店區富貴街範例1號', status: '已確認出席', contact: 'LINE: ming_demo', owner: '發起人', updatedBy: '發起人', note: '第一位歸隊的籌備夥伴！', updatedAt: '2026-12-29' },
-        { id: 'C02', name: '陳小華（範例）', phone8: '02-2215-0002', phone7: '2150002', address: '新北市新店區安康路三段範例2號', status: '已聯繫', contact: 'LINE: hua_demo', owner: '發起人', updatedBy: '發起人', note: '已加入小隊，幫忙找如意街鄰居', updatedAt: '2026-12-29' },
+        { id: 'C01', name: '王小明（範例）', phone8: '02-2210-0001', phone7: '2100001', address: '新北市新店區富貴街範例1號', status: '已確認出席', contact: 'LINE: ming_demo', owner: '發起人', updatedBy: '王小明', note: '已上線簽到！好久不見大家！', updatedAt: '2026-12-29' },
+        { id: 'C02', name: '陳小華（範例）', phone8: '02-2215-0002', phone7: '2150002', address: '新北市新店區安康路三段範例2號', status: '已聯繫', contact: 'LINE: hua_demo', owner: '發起人', updatedBy: '陳小華', note: '已簽到並更新聯絡方式，幫忙找如意街鄰居', updatedAt: '2026-12-29' },
         { id: 'C03', name: '林美玲（範例）', phone8: '02-2210-0003', phone7: '2100003', address: '新北市新店區如意街範例3號', status: '尋找中', contact: '', owner: '陳小華', updatedBy: '陳小華', note: '老家市話有撥通，長輩答應轉交 LINE', updatedAt: '2026-12-29' },
         { id: 'C04', name: '張志豪（範例）', phone8: '02-2215-0004', phone7: '2150004', address: '新北市新店區安泰路範例4號', status: '未聯繫', contact: '', owner: '', updatedBy: '系統建檔', note: '歡迎點「我來聯繫」認領撥打升碼市話', updatedAt: '2026-12-29' },
         { id: 'C05', name: '黃淑芬（範例）', phone8: '02-2217-0005', phone7: '2170005', address: '新北市新店區北宜路二段範例5號', status: '未聯繫', contact: '', owner: '', updatedBy: '系統建檔', note: '尚未聯絡', updatedAt: '2026-12-29' }
@@ -175,7 +190,7 @@
       ],
       tasks: [
         { id: 'T01', phase: '階段一：尋人', title: '建立線上協作網站並數位化通訊錄', owner: '發起人', dueDate: '2026-12-29', status: '已完成', note: '已完成建檔' },
-        { id: 'T02', phase: '階段一：尋人', title: '邀已找到的 2 位同學加入協作基地分工打電話', owner: '籌備3人組', dueDate: '2027-01-05', status: '進行中', note: '優先聯絡同街巷鄰居' },
+        { id: 'T02', phase: '階段一：尋人', title: '邀已找到的同學上線簽到、更新聯絡方式並分工找人', owner: '籌備小組', dueDate: '2027-01-05', status: '進行中', note: '優先聯絡同街巷鄰居' },
         { id: 'T03', phase: '階段二：定案', title: '完成餐廳推薦與時間日期投票', owner: '全體同學', dueDate: '2027-02-20', status: '未開始', note: '' }
       ]
     };
@@ -185,9 +200,7 @@
     if (state.mode === 'demo' && state.data) {
       try {
         localStorage.setItem(STORAGE_KEYS.DEMO_DATA, JSON.stringify(state.data));
-      } catch (_) {
-        // Ignore quota exceeded if user uploads huge images in demo mode
-      }
+      } catch (_) {}
     }
   }
 
@@ -207,7 +220,6 @@
   }
 
   async function apiPost(action, payload) {
-    // 使用 text/plain 避免觸發 GAS 不支援的 CORS OPTIONS preflight
     const res = await fetch(state.apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -265,7 +277,6 @@
       const res = await apiGet('photo', { id: fileId });
       if (res.dataUrl) {
         state.photoCache.set(fileId, res.dataUrl);
-        // Update any visible img elements waiting for this fileId
         $$(`img[data-photo-id="${CSS.escape(fileId)}"]`).forEach((img) => {
           img.src = res.dataUrl;
           img.classList.remove('hidden');
@@ -335,6 +346,76 @@
     });
   }
 
+  // ---------- Check-in Modal Helpers ----------
+  function setCheckinMode(mode) {
+    state.checkinMode = mode;
+    $('#ci-tab-existing').classList.toggle('active', mode === 'existing');
+    $('#ci-tab-new').classList.toggle('active', mode === 'new');
+    $('#ci-existing-wrap').classList.toggle('hidden', mode !== 'existing');
+
+    if (mode === 'new') {
+      $('#ci-not-found-hint').classList.add('hidden');
+      $('#ci-name').value = state.nickname || '';
+      $('#ci-status').value = '已確認出席';
+      $('#ci-contact').value = '';
+      $('#ci-phone8').value = '';
+      $('#ci-address').value = '';
+      $('#ci-note').value = '';
+      $('#btn-submit-checkin').textContent = '✨ 建立我的新名片並簽到';
+    } else {
+      populateCheckinFromSelected();
+      $('#btn-submit-checkin').textContent = '🎉 完成上線簽到';
+    }
+  }
+
+  function populateCheckinFromSelected() {
+    const selId = $('#ci-select-classmate').value;
+    const cm = (state.data && state.data.classmates || []).find((c) => c.id === selId);
+    if (!cm) return;
+    $('#ci-name').value = cm.name || '';
+    $('#ci-status').value = (cm.status === '已確認出席' || cm.status === '已聯繫' || cm.status === '無法出席') ? cm.status : '已確認出席';
+    $('#ci-contact').value = cm.contact || '';
+    $('#ci-phone8').value = cm.phone8 || '';
+    $('#ci-address').value = cm.address || '';
+    $('#ci-note').value = cm.note || '';
+  }
+
+  function openCheckinModal(forceMode = null) {
+    if (!state.data) return;
+    const list = state.data.classmates || [];
+    const sel = $('#ci-select-classmate');
+    sel.innerHTML = list.map((c) => {
+      const tag = (c.status === '已確認出席' || c.status === '已聯繫') ? `（${c.status}）` : '';
+      return `<option value="${esc(c.id)}">${esc(c.id)} ${esc(c.name)} ${esc(tag)}</option>`;
+    }).join('');
+
+    const myCard = findMyClassmateCard();
+    if (forceMode === 'new') {
+      setCheckinMode('new');
+    } else if (myCard) {
+      sel.value = myCard.id;
+      $('#ci-not-found-hint').classList.add('hidden');
+      setCheckinMode('existing');
+    } else {
+      setCheckinMode('existing');
+      if (state.nickname && state.nickname !== '籌備同學') {
+        $('#ci-hint-name').textContent = state.nickname;
+        $('#ci-not-found-hint').classList.remove('hidden');
+      } else {
+        $('#ci-not-found-hint').classList.add('hidden');
+      }
+    }
+    openModal('modal-checkin');
+  }
+
+  function openUploadMemoryModal() {
+    $('#form-memory').reset();
+    $('#mem-uploader').value = state.nickname || '';
+    $('#mem-preview-img').classList.add('hidden');
+    $('#mem-preview-empty').classList.remove('hidden');
+    openModal('modal-memory');
+  }
+
   // ---------- Rendering ----------
   function renderAll() {
     if (!state.data) return;
@@ -376,7 +457,22 @@
     const d = state.data;
     const s = d.settings || {};
     $('#overview-subtitle').textContent = s['活動副標'] || CFG.APP_SUBTITLE;
-    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位信班同學一起分工找人、推薦餐廳與上傳老照片！';
+    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位信班同學上線簽到、更新電話地址、投票餐廳與上傳回憶錄！';
+
+    // Update personalized Check-in CTA banner
+    const myCard = findMyClassmateCard();
+    const banner = $('#checkin-cta-banner');
+    if (myCard && (myCard.status === '已確認出席' || myCard.status === '已聯繫')) {
+      banner.classList.add('is-checked-in');
+      $('#checkin-cta-title').textContent = `🎉 哈囉 ${myCard.name}！你已經完成上線簽到囉（${myCard.status}）`;
+      $('#checkin-cta-desc').textContent = '電話、地址或出席狀況若有變動，隨時都可以點右側按鈕自行修改，也歡迎上傳幾張老照片到回憶錄！';
+      $('#btn-banner-checkin').textContent = '✏️ 修改我的電話／地址與簽到狀態';
+    } else {
+      banner.classList.remove('is-checked-in');
+      $('#checkin-cta-title').textContent = '已聯絡上的同學，請先花 10 秒上線簽到！';
+      $('#checkin-cta-desc').textContent = '認領名字後即可自行更新最新電話與地址；如果舊名單裡沒有你的名片，也能立刻建立一張新的喔！';
+      $('#btn-banner-checkin').textContent = '✍️ 立即上線簽到／建立新名片';
+    }
 
     const lineBtn = $('#btn-line-group');
     const lineUrl = safeUrl(s['LINE群組連結']);
@@ -404,6 +500,18 @@
     $('#kpi-contacted').textContent = String(contacted);
     $('#kpi-searching').textContent = String(searching);
     $('#kpi-pending').textContent = String(pending);
+
+    // Signed-in classmates strip
+    const signedList = cm.filter((c) => c.status === '已確認出席' || c.status === '已聯繫');
+    const pillsEl = $('#signed-in-pills');
+    if (!signedList.length) {
+      pillsEl.innerHTML = `<span class="muted-text">還沒有人簽到，快點擊上方「✍️ 上線簽到」搶頭香！</span>`;
+    } else {
+      pillsEl.innerHTML = signedList.map((c) => {
+        const icon = c.status === '已確認出席' ? '🎉' : '✅';
+        return `<span class="signed-pill">${icon} ${esc(c.name)}</span>`;
+      }).join('');
+    }
 
     // Top date
     const sortedDates = [...(d.dates || [])].sort((a, b) => (b.yesCount || 0) - (a.yesCount || 0));
@@ -494,6 +602,8 @@
   function renderClassmates() {
     const list = state.data.classmates || [];
     const q = state.cmSearch.trim().toLowerCase();
+    const myCard = findMyClassmateCard();
+
     const filtered = list.filter((c) => {
       if (state.cmFilterStatus === 'MINE') {
         if (!state.nickname || c.owner !== state.nickname) return false;
@@ -512,34 +622,45 @@
 
     const grid = $('#classmates-grid');
     if (!filtered.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">找不到符合篩選條件的同學資料</div>`;
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1;">
+          <p style="margin:0 0 12px;">找不到符合「${esc(state.cmSearch || '條件')}」的同學名片</p>
+          <button class="btn btn-sm btn-primary" data-create-new-card="1">✨ 名單裡沒有你？立即建立新名片！</button>
+        </div>`;
       return;
     }
 
     grid.innerHTML = filtered.map((c) => {
+      const isSelf = myCard && myCard.id === c.id;
       const dialDigits = (c.phone8 || '').replace(/[^\d]/g, '');
       const mapQuery = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
       const statuses = ['未聯繫', '尋找中', '已聯繫', '已確認出席', '無法出席'];
       const options = statuses.map((st) => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('');
 
       return `
-        <article class="cm-card">
+        <article class="cm-card ${isSelf ? 'is-self' : ''}">
           <div class="cm-card-head">
             <div class="cm-name-wrap">
               <span class="cm-id mono">${esc(c.id)}</span>
               <span class="cm-name">${esc(c.name)}</span>
+              ${isSelf ? `<span class="cm-self-tag">⭐ 這是我</span>` : ''}
             </div>
             <select class="status-select st-${esc(c.status)}" data-quick-status="${esc(c.id)}" aria-label="變更聯絡狀態">
               ${options}
             </select>
           </div>
           <div class="cm-info">
+            ${c.contact ? `
+            <div class="cm-row">
+              <span class="cm-row-icon">📱</span>
+              <div><strong>${esc(c.contact)}</strong> <button class="link-btn" data-copy="${esc(c.contact)}">複製</button></div>
+            </div>` : ''}
             <div class="cm-row">
               <span class="cm-row-icon">📞</span>
               <div>
                 ${c.phone8
                   ? `<a class="phone-link mono" href="tel:${esc(dialDigits)}">${esc(c.phone8)}</a> <button class="link-btn" data-copy="${esc(c.phone8)}">複製</button>${c.phone7 ? `<span class="muted-text">（原 ${esc(c.phone7)}）</span>` : ''}`
-                  : `<span class="muted-text">原表未留市話</span>`}
+                  : `<span class="muted-text">尚未填寫電話（可點下方自行補上）</span>`}
               </div>
             </div>
             <div class="cm-row">
@@ -547,21 +668,16 @@
               <div>
                 ${c.address
                   ? `<a class="map-link" href="${esc(mapQuery)}" target="_blank" rel="noopener">${esc(c.address)} ↗</a>`
-                  : `<span class="muted-text">原表未留地址</span>`}
+                  : `<span class="muted-text">尚未填寫地址（可點下方自行補上）</span>`}
               </div>
             </div>
-            ${c.contact ? `
-            <div class="cm-row">
-              <span class="cm-row-icon">💬</span>
-              <div><strong>${esc(c.contact)}</strong></div>
-            </div>` : ''}
             ${c.note ? `<div class="cm-note">📝 ${esc(c.note)}</div>` : ''}
           </div>
           <div class="cm-footer">
-            <span class="cm-owner">${c.owner ? `🙋 負責人：<strong>${esc(c.owner)}</strong>` : '尚未有人認領'}</span>
+            <span class="cm-owner">${c.owner ? `🙋 聯繫負責：<strong>${esc(c.owner)}</strong>` : (c.updatedBy ? `更新：${esc(c.updatedBy)}` : '尚未有人認領')}</span>
             <div class="cm-actions">
-              ${c.owner !== state.nickname ? `<button class="btn btn-xs btn-outline" data-claim-cm="${esc(c.id)}">🙋 我來聯繫</button>` : ''}
-              <button class="btn btn-xs btn-primary" data-edit-cm="${esc(c.id)}">✏️ 編輯</button>
+              ${!isSelf && c.owner !== state.nickname && (c.status === '未聯繫' || c.status === '尋找中') ? `<button class="btn btn-xs btn-outline" data-claim-cm="${esc(c.id)}">🙋 我來聯繫</button>` : ''}
+              <button class="btn btn-xs ${isSelf ? 'btn-primary' : 'btn-outline'}" data-edit-cm="${esc(c.id)}">✏️ 修改電話／地址</button>
             </div>
           </div>
         </article>`;
@@ -575,7 +691,7 @@
 
     const wall = $('#memories-wall');
     if (!filtered.length) {
-      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個年代分類還沒有照片，點右上角「📷 上傳回憶照片」成為第一位分享者！</div>`;
+      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個年代分類還沒有照片，點右上角「📷 上傳照片到回憶錄」成為第一位分享者！</div>`;
       return;
     }
 
@@ -860,7 +976,6 @@
   }
 
   function init() {
-    // Load persisted login settings & optional URL hash #api=...
     const hashApi = parseHashApiUrl();
     const savedApi = hashApi || localStorage.getItem(STORAGE_KEYS.API_URL) || CFG.DEFAULT_API_URL || '';
     const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME) || '';
@@ -877,7 +992,6 @@
     if (!savedApi) {
       $('#auth-api-notice').classList.remove('hidden');
     } else {
-      // 已自動連線至預設雲端 API，收合技術網址欄位讓同學只需填姓名與通關密語
       $('#api-url-group').classList.add('hidden');
       $('#api-url-toggle-row').classList.remove('hidden');
     }
@@ -922,7 +1036,7 @@
         localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
         localStorage.setItem(STORAGE_KEYS.PASSCODE, pass);
         enterApp('live');
-        toast(`🎉 歡迎回來，${nick}！已連線至 Google 雲端協作總表`, 'success');
+        toast(`🎉 歡迎回來，${nick}！歡迎點上方「✍️ 上線簽到」更新近況`, 'success');
       } catch (err) {
         errBox.textContent = '無法連線：' + err.message;
         errBox.classList.remove('hidden');
@@ -939,7 +1053,7 @@
       localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
       enterApp('demo');
       await syncAll(true);
-      toast('👀 已進入「體驗展示模式」，可自由測試所有功能！');
+      toast('👀 已進入「體驗展示模式」，可試用簽到、自建名片與回憶錄上傳！');
     });
 
     $('#btn-switch-live').addEventListener('click', () => leaveApp());
@@ -947,7 +1061,7 @@
     $('#btn-refresh').addEventListener('click', () => syncAll(false));
 
     $('#btn-user-badge').addEventListener('click', () => {
-      const next = prompt('修改你在協作網站上的署名（用於認領、投票與回憶錄上傳）：', state.nickname);
+      const next = prompt('修改你在協作網站上的署名（用於簽到、投票與回憶錄上傳）：', state.nickname);
       if (next && next.trim()) {
         state.nickname = next.trim();
         localStorage.setItem(STORAGE_KEYS.NICKNAME, state.nickname);
@@ -955,6 +1069,65 @@
         toast(`👤 已更新署名為「${state.nickname}」`, 'success');
       }
     });
+
+    // Check-in triggers
+    $('#btn-open-checkin').addEventListener('click', () => openCheckinModal());
+    $('#btn-banner-checkin').addEventListener('click', () => openCheckinModal());
+    $('#btn-cm-checkin').addEventListener('click', () => openCheckinModal());
+    $('#ci-tab-existing').addEventListener('click', () => setCheckinMode('existing'));
+    $('#ci-tab-new').addEventListener('click', () => setCheckinMode('new'));
+    $('#ci-select-classmate').addEventListener('change', populateCheckinFromSelected);
+
+    // Check-in submit (handles BOTH updating existing card AND creating a brand-new card!)
+    $('#form-checkin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('#btn-submit-checkin');
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在寫入雲端簽到...';
+
+      const name = $('#ci-name').value.trim();
+      const status = $('#ci-status').value;
+      const contact = $('#ci-contact').value.trim();
+      const phone8 = $('#ci-phone8').value.trim();
+      const address = $('#ci-address').value.trim();
+      const note = $('#ci-note').value.trim();
+
+      try {
+        if (state.checkinMode === 'existing') {
+          const id = $('#ci-select-classmate').value;
+          const payload = { id, name, status, contact, phone8, address, note, updatedBy: name || state.nickname };
+          await mutate('updateClassmate', payload, () => {
+            const c = state.data.classmates.find((x) => x.id === id);
+            if (c) Object.assign(c, payload, { updatedAt: formatNow() });
+          }, `🎉 ${name} 上線簽到成功！聯絡資料已同步更新`);
+        } else {
+          const payload = { name, status, contact, phone8, phone7: '', address, owner: name, note, updatedBy: name || state.nickname };
+          await mutate('addClassmate', payload, () => {
+            const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
+            state.data.classmates.push({ ...payload, id: nextId, updatedAt: formatNow() });
+          }, `✨ 已建立「${name}」的新名片並完成簽到！`);
+        }
+
+        // Sync user's active nickname to their checked-in name
+        if (name) {
+          state.nickname = name;
+          localStorage.setItem(STORAGE_KEYS.NICKNAME, name);
+          renderAll();
+        }
+        closeModal('modal-checkin');
+      } catch (err) {
+        toast('❌ 簽到失敗：' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevTxt;
+      }
+    });
+
+    // Quick upload memory triggers (accessible from anywhere!)
+    $('#btn-quick-upload-mem').addEventListener('click', openUploadMemoryModal);
+    $('#btn-banner-upload-mem').addEventListener('click', openUploadMemoryModal);
+    $('#btn-open-upload-memory').addEventListener('click', openUploadMemoryModal);
 
     // Share invite link modal
     $('#btn-share-invite').addEventListener('click', () => {
@@ -964,10 +1137,13 @@
       const s = (state.data && state.data.settings) || {};
       const msg = [
         `🎒 ${s['活動標題'] || '信班小學同學會'} 線上協作基地上線啦！`,
-        `點開就能一起更新尋人進度、投票餐廳與日期、上傳老照片到「時光回憶錄」：`,
+        `點開網址輸入密語後，請先幫我做 3 件事：`,
+        `1️⃣ 點「✍️ 上線簽到」更新你最新的電話與地址（名單沒看到自己可直接建新名片！）`,
+        `2️⃣ 到「📸 時光回憶錄」上傳珍藏老照片或近況照給大家懷念`,
+        `3️⃣ 順便投票「🍽️ 餐廳」和「📅 日期」！`,
         `🔗 網址：${inviteUrl}`,
         `🔑 通關密語：${state.passcode ? state.passcode : '（請填入你設定的籌備密語）'}`,
-        `⚠️ 本連結含同學聯絡資訊，請勿公開轉傳至外部社團喔！`
+        `⚠️ 內含同學聯絡資訊，請勿公開轉傳至外部社團喔！`
       ].join('\n');
       $('#invite-text').value = msg;
       openModal('modal-invite');
@@ -976,7 +1152,7 @@
     $('#btn-copy-invite').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText($('#invite-text').value);
-        toast('📋 已複製 LINE 邀請訊息！直接貼上即可', 'success');
+        toast('📋 已複製 LINE 邀請訊息！直接貼給同學即可', 'success');
       } catch (_) {
         $('#invite-text').select();
         document.execCommand('copy');
@@ -984,7 +1160,7 @@
       }
     });
 
-    // Navigation tabs & goto shortcuts
+    // Navigation tabs & delegated shortcuts
     $$('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.body.addEventListener('click', (e) => {
       const gotoBtn = e.target.closest('[data-goto]');
@@ -992,6 +1168,12 @@
 
       const closeTarget = e.target.closest('[data-close-modal]');
       if (closeTarget) closeModal(closeTarget.dataset.closeModal);
+
+      const uploadMemBtn = e.target.closest('[data-open-upload-mem]');
+      if (uploadMemBtn) openUploadMemoryModal();
+
+      const createNewCardBtn = e.target.closest('[data-create-new-card]');
+      if (createNewCardBtn) openCheckinModal('new');
 
       const copyBtn = e.target.closest('[data-copy]');
       if (copyBtn) {
@@ -1067,7 +1249,7 @@
       if (editBtn) {
         const c = state.data.classmates.find((x) => x.id === editBtn.dataset.editCm);
         if (!c) return;
-        $('#modal-classmate-title').textContent = `編輯同學：${c.name}`;
+        $('#modal-classmate-title').textContent = `✏️ 修改名片：${c.name}`;
         $('#cm-id').value = c.id;
         $('#cm-name').value = c.name;
         $('#cm-status').value = c.status;
@@ -1082,9 +1264,10 @@
     });
 
     $('#btn-open-add-classmate').addEventListener('click', () => {
-      $('#modal-classmate-title').textContent = '＋ 新增補漏同學';
+      $('#modal-classmate-title').textContent = '➕ 建立新同學名片';
       $('#form-classmate').reset();
       $('#cm-id').value = '';
+      $('#cm-status').value = '已聯繫';
       $('#cm-owner').value = state.nickname;
       openModal('modal-classmate');
     });
@@ -1109,12 +1292,12 @@
           await mutate('updateClassmate', payload, () => {
             const c = state.data.classmates.find((x) => x.id === id);
             if (c) Object.assign(c, payload, { updatedAt: formatNow() });
-          }, '💾 已更新同學資料');
+          }, '💾 已儲存最新電話／地址與名片資料');
         } else {
           await mutate('addClassmate', payload, () => {
             const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
             state.data.classmates.push({ ...payload, id: nextId, updatedAt: formatNow() });
-          }, '🎉 已新增同學至通訊錄！');
+          }, '🎉 已建立新同學名片！');
         }
         closeModal('modal-classmate');
       } catch (err) {
@@ -1130,13 +1313,6 @@
       b.classList.add('active');
       state.memFilterEra = b.dataset.era;
       renderMemories();
-    });
-
-    $('#btn-open-upload-memory').addEventListener('click', () => {
-      $('#form-memory').reset();
-      $('#mem-preview-img').classList.add('hidden');
-      $('#mem-preview-empty').classList.remove('hidden');
-      openModal('modal-memory');
     });
 
     $('#mem-file').addEventListener('change', (e) => {
@@ -1158,11 +1334,12 @@
 
       try {
         const compressed = await compressImage(file);
+        const uploaderName = $('#mem-uploader').value.trim() || state.nickname || '同學';
         const payload = {
           title: $('#mem-title').value.trim(),
           era: $('#mem-era').value,
           story: $('#mem-story').value.trim(),
-          uploader: state.nickname,
+          uploader: uploaderName,
           fileName: compressed.fileName,
           mimeType: compressed.mimeType,
           base64Data: compressed.base64Data
@@ -1174,7 +1351,7 @@
           state.photoCache.set(fid, compressed.dataUrl);
           state.data.memories.push({
             id: newId, title: payload.title, era: payload.era, story: payload.story,
-            uploader: state.nickname, fileId: fid, driveUrl: '', dataUrl: compressed.dataUrl,
+            uploader: uploaderName, fileId: fid, driveUrl: '', dataUrl: compressed.dataUrl,
             likes: 1, comments: [], uploadedAt: formatNow(), note: ''
           });
           saveDemoData();
@@ -1224,7 +1401,6 @@
           },
           '❤️ 已為這張回憶按讚！'
         );
-        // Refresh lightbox view with updated object
         const refreshed = state.data.memories.find((x) => x.id === m.id);
         if (refreshed) {
           state.lightboxList[state.lightboxIndex] = refreshed;
@@ -1284,7 +1460,6 @@
       restartSlideshowTimer();
     });
 
-    // Keyboard navigation for Lightbox & Slideshow
     document.addEventListener('keydown', (e) => {
       if (!$('#slideshow-overlay').classList.contains('hidden')) {
         if (e.key === 'Escape') stopSlideshow();
