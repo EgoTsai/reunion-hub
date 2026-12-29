@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229z" />
+  <link rel="stylesheet" href="style.css?v=20261229z1" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -270,12 +270,8 @@
           <input id="classmate-search" type="search" class="search-input" placeholder="🔍 搜尋姓名、街名（如富貴街、如意街）、電話或備註..." />
           <div id="status-filters" class="chip-group">
             <button class="filter-chip active" data-status="ALL">全部</button>
-            <button class="filter-chip" data-status="未聯繫">📞 未聯繫</button>
-            <button class="filter-chip" data-status="尋找中">🔍 尋找中</button>
-            <button class="filter-chip" data-status="已聯繫">✅ 已聯繫簽到</button>
-            <button class="filter-chip" data-status="已確認出席">🎉 已確認出席</button>
-            <button class="filter-chip" data-status="無法出席">😢 無法出席</button>
-            <button class="filter-chip" data-status="MINE">🙋 我認領的</button>
+            <button class="filter-chip" data-status="UNSIGNED">未簽到</button>
+            <button class="filter-chip" data-status="SIGNED">已簽到</button>
           </div>
         </div>
 
@@ -712,7 +708,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229z"></script>
-  <script src="app.js?v=20261229z"></script>
+  <script src="config.js?v=20261229z1"></script>
+  <script src="app.js?v=20261229z1"></script>
 </body>
 </html>

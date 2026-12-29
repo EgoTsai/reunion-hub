@@ -785,9 +785,10 @@
     const myCard = findMyClassmateCard();
 
     const filtered = list.filter((c) => {
-      if (state.cmFilterStatus === 'MINE') {
-        if (!state.nickname || c.owner !== state.nickname) return false;
-      } else if (state.cmFilterStatus !== 'ALL' && c.status !== state.cmFilterStatus) {
+      const isSigned = c.status === '已聯繫' || c.status === '已確認出席' || c.status === '無法出席';
+      if (state.cmFilterStatus === 'SIGNED' && !isSigned) {
+        return false;
+      } else if (state.cmFilterStatus === 'UNSIGNED' && isSigned) {
         return false;
       }
       if (q) {
