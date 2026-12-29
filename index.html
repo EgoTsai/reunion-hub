@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229z9" />
+  <link rel="stylesheet" href="style.css?v=20261229z10" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -36,11 +36,11 @@
       <div class="auth-hero-row">
         <h1 id="auth-title" class="serif split-title">
           <span class="title-line">雙城信班小學同學會</span>
-          <span class="title-line title-line-sub">2027 特別動員　目標：全班到齊大合照</span>
+          <span class="title-line title-line-sub">2027 特別動員　目標：同學會聚餐，全班到齊大合照</span>
         </h1>
         <img src="assets/irasuto-school.png" class="irasuto-auth-img" alt="雙城國小校舍插圖" />
       </div>
-      <p id="auth-subtitle" class="auth-sub hidden">目標：全班到齊大合照</p>
+      <p id="auth-subtitle" class="auth-sub hidden">目標：同學會聚餐，全班到齊大合照</p>
 
       <form id="auth-form" class="auth-form">
         <div class="form-group">
@@ -87,7 +87,7 @@
           <div>
             <h1 id="app-title" class="serif split-title">
               <span class="title-line">雙城信班小學同學會</span>
-              <span class="title-line title-line-sub">2027 特別動員　目標：全班到齊大合照</span>
+              <span class="title-line title-line-sub">2027 特別動員　目標：同學會聚餐，全班到齊大合照</span>
             </h1>
             <div class="brand-meta">
               <span id="mode-pill" class="pill pill-live">☁️ 雲端同步</span>
@@ -163,7 +163,7 @@
                 </button>
               </div>
               <div class="hero-goal-row">
-                <h2 id="overview-subtitle" class="serif">目標：全班到齊大合照</h2>
+                <h2 id="overview-subtitle" class="serif">目標：同學會聚餐，全班到齊大合照</h2>
                 <span id="overview-announcement" class="hero-steps-line serif hidden"></span>
               </div>
             </div>
@@ -173,35 +173,10 @@
             </div>
           </div>
 
-          <div class="progress-hero">
-            <div class="progress-header">
-              <span class="progress-label">🎯 目前簽到與聯繫統計</span>
-              <span class="progress-nums">目前已建檔 <strong id="kpi-total" class="mono">0</strong> 位</span>
-            </div>
-            <div class="kpi-grid">
-              <div class="kpi-box">
-                <div class="kpi-val mono kpi-c-sage" id="kpi-confirmed">0</div>
-                <div class="kpi-lbl">🎉 已簽到出席</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-val mono kpi-c-sky" id="kpi-contacted">0</div>
-                <div class="kpi-lbl">✅ 已聯繫簽到</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-val mono kpi-c-amber" id="kpi-searching">0</div>
-                <div class="kpi-lbl">🔍 尋找追蹤中</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-val mono kpi-c-muted" id="kpi-pending">0</div>
-                <div class="kpi-lbl">📞 尚未聯繫</div>
-              </div>
-            </div>
-          </div>
-
           <!-- 已上線簽到名冊條 -->
           <div class="signed-in-strip">
             <div class="signed-in-row">
-              <span class="signed-in-label">✨ 已歸隊同學：</span>
+              <span class="signed-in-label">✨ 已簽到同學（<strong id="signed-in-count" class="mono">0</strong> 位）：</span>
               <div id="signed-in-pills" class="signed-in-pills"></div>
             </div>
           </div>
@@ -721,7 +696,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229z8"></script>
-  <script src="app.js?v=20261229z8"></script>
+  <script src="config.js?v=20261229z10"></script>
+  <script src="app.js?v=20261229z10"></script>
 </body>
 </html>

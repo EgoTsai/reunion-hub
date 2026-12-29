@@ -3,12 +3,16 @@
 
   const CFG = window.REUNION_CONFIG || {
     DEFAULT_API_URL: '',
-    APP_TITLE: '雙城信班小學同學會｜2027 特別動員　目標：全班到齊大合照',
-    APP_SUBTITLE: '目標：全班到齊大合照',
+    APP_TITLE: '雙城信班小學同學會｜2027 特別動員　目標：同學會聚餐，全班到齊大合照',
+    APP_SUBTITLE: '目標：同學會聚餐，全班到齊大合照',
     IMAGE_MAX_DIM: 1600,
     IMAGE_QUALITY: 0.84,
     MAX_DOC_MB: 8
   };
+
+  function normalizeGoalText(text) {
+    return String(text || '').replace(/目標：全班到齊大合照/g, '目標：同學會聚餐，全班到齊大合照');
+  }
 
   const STORAGE_KEYS = {
     API_URL: 'reunion_api_url',
@@ -365,8 +369,8 @@
       driveMemoryFolderUrl: '',
       sheetUrl: '',
       settings: {
-        '活動標題': '雙城信班小學同學會｜2027 特別動員　目標：全班到齊大合照',
-        '活動副標': '目標：全班到齊大合照',
+        '活動標題': '雙城信班小學同學會｜2027 特別動員　目標：同學會聚餐，全班到齊大合照',
+        '活動副標': '目標：同學會聚餐，全班到齊大合照',
         '目標日期暫定': '2027 農曆大年初三～初五（投票中）',
         'LINE群組連結': '',
         '最新公告': '1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐'
@@ -628,7 +632,7 @@
 
   function renderHeader() {
     const s = state.data.settings || {};
-    const title = s['活動標題'] || CFG.APP_TITLE;
+    const title = normalizeGoalText(s['活動標題'] || CFG.APP_TITLE);
     document.title = title;
     renderSplitTitle($('#app-title'), title);
     renderSplitTitle($('#auth-title'), title);
@@ -653,7 +657,7 @@
   function renderOverview() {
     const d = state.data;
     const s = d.settings || {};
-    setText('#overview-subtitle', s['活動副標'] || CFG.APP_SUBTITLE);
+    setText('#overview-subtitle', normalizeGoalText(s['活動副標'] || CFG.APP_SUBTITLE));
     const annEl = $('#overview-announcement');
     const annText = String(s['最新公告'] || '').trim();
     if (annEl) {
@@ -684,22 +688,12 @@
     }
 
     const cm = d.classmates || [];
-    const total = cm.length;
-    const confirmed = cm.filter((c) => c.status === '已確認出席').length;
-    const contacted = cm.filter((c) => c.status === '已聯繫').length;
-    const searching = cm.filter((c) => c.status === '尋找中').length;
-    const pending = cm.filter((c) => c.status === '未聯繫').length;
 
-    setText('#kpi-total', String(total));
-    setText('#kpi-confirmed', String(confirmed));
-    setText('#kpi-contacted', String(contacted));
-    setText('#kpi-searching', String(searching));
-    setText('#kpi-pending', String(pending));
-
-    // Signed-in classmates strip + latest 3 greetings
+    // Signed-in classmates strip + greetings
     const signedList = cm
       .filter((c) => c.status === '已確認出席' || c.status === '已聯繫')
       .sort((a, b) => parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt));
+    setText('#signed-in-count', String(signedList.length));
     const pillsEl = $('#signed-in-pills');
     if (!signedList.length) {
       pillsEl.innerHTML = `<span class="muted-text">尚無人簽到</span>`;
@@ -1552,7 +1546,7 @@
       const inviteUrl = buildExternalShareUrl();
       const s = (state.data && state.data.settings) || {};
       const msg = [
-        `🏫 ${s['活動標題'] || CFG.APP_TITLE}`,
+        `🏫 ${normalizeGoalText(s['活動標題'] || CFG.APP_TITLE)}`,
         `🔗 網址：${inviteUrl}`,
         `🔑 通關密語：${state.passcode ? state.passcode : '（請填入通關密語）'}`
       ].join('\n');
