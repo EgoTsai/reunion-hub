@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229p" />
+  <link rel="stylesheet" href="style.css?v=20261229q" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -615,7 +615,7 @@
     </div>
   </div>
 
-  <!-- 新增餐廳 Modal -->
+  <!-- 新增餐廳 Modal（極簡 2 欄：Google Maps 位置＋附註） -->
   <div id="modal-restaurant" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-restaurant"></div>
     <div class="modal-dialog">
@@ -625,40 +625,16 @@
       </div>
       <form id="form-restaurant" class="modal-body">
         <div class="form-group">
-          <label for="rest-name">餐廳名稱 *</label>
-          <input id="rest-name" type="text" placeholder="例如：新店某某台菜餐廳" required />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="rest-area">區域位置</label>
-            <input id="rest-area" type="text" placeholder="例如：捷運大坪林站／安坑" />
-          </div>
-          <div class="form-group">
-            <label for="rest-cuisine">菜系特色</label>
-            <input id="rest-cuisine" type="text" placeholder="例如：中式合菜、義式、吃到飽" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="rest-budget">人均預算</label>
-            <input id="rest-budget" type="text" placeholder="例如：NT$ 600–800" />
-          </div>
-          <div class="form-group">
-            <label for="rest-transit">包廂／停車／捷運</label>
-            <input id="rest-transit" type="text" placeholder="例如：有30人包廂、附停車場" />
-          </div>
+          <label for="rest-map-input">Google Maps 位置 *</label>
+          <textarea id="rest-map-input" rows="2" placeholder="貼上 Google Maps 分享連結（maps.app.goo.gl/...），或直接輸入餐廳名稱" required></textarea>
         </div>
         <div class="form-group">
-          <label for="rest-url">Google Maps 或介紹連結（選填）</label>
-          <input id="rest-url" type="url" placeholder="https://maps.app.goo.gl/..." />
-        </div>
-        <div class="form-group">
-          <label for="rest-reason">推薦理由</label>
-          <textarea id="rest-reason" rows="2" placeholder="好吃、好聊天、適合帶小孩..."></textarea>
+          <label for="rest-reason">附註（選填）</label>
+          <textarea id="rest-reason" rows="2" placeholder="例如：有包廂、好停車、好吃推薦..."></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-restaurant">取消</button>
-          <button type="submit" class="btn btn-primary">👍 新增並投它一票</button>
+          <button type="submit" id="btn-submit-rest" class="btn btn-primary">👍 新增並投它一票</button>
         </div>
       </form>
     </div>
@@ -799,7 +775,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229p"></script>
-  <script src="app.js?v=20261229p"></script>
+  <script src="config.js?v=20261229q"></script>
+  <script src="app.js?v=20261229q"></script>
 </body>
 </html>

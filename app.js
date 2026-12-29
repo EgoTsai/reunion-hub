@@ -804,37 +804,77 @@
     });
   }
 
+  function parseGoogleMapsInput(rawText) {
+    const raw = String(rawText || '').trim();
+    const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+    let url = urlMatch ? urlMatch[0].replace(/[),。]+$/, '') : '';
+    const nonUrlLines = raw
+      .replace(/https?:\/\/[^\s]+/gi, '')
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    let name = nonUrlLines[0] || '';
+    let area = nonUrlLines.slice(1).join(' ');
+
+    if (!name && url) {
+      try {
+        const placeMatch = url.match(/\/maps\/place\/([^/@?]+)/i);
+        const queryMatch = url.match(/[?&](?:q|query)=([^&]+)/i);
+        if (placeMatch && placeMatch[1]) {
+          name = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
+        } else if (queryMatch && queryMatch[1]) {
+          name = decodeURIComponent(queryMatch[1].replace(/\+/g, ' ')).trim();
+        }
+      } catch (_) {}
+    }
+
+    if (!url && name) {
+      url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`;
+    }
+    if (!name) {
+      name = url ? 'Google Maps 推薦餐廳' : raw;
+    }
+
+    return { name, area, url };
+  }
+
   function renderRestaurants() {
     const list = [...(state.data.restaurants || [])].sort((a, b) => (b.votes || 0) - (a.votes || 0));
     const maxVotes = list.length ? Math.max(...list.map((r) => r.votes || 0)) : 0;
     const grid = $('#restaurants-grid');
 
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">還沒有推薦餐廳，快來推薦第一家聚會好去處！</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">還沒有推薦餐廳，點上方「＋ 推薦餐廳」分享第一家吧！</div>`;
       return;
     }
 
     grid.innerHTML = list.map((r) => {
       const isLeader = maxVotes > 0 && r.votes === maxVotes;
       const votedByMe = (r.voters || []).includes(state.nickname);
-      const link = safeUrl(r.url);
+      const link = safeUrl(r.url) || (r.name ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${r.name} ${r.area || ''}`.trim())}` : '');
+      const isPlaceholderTitle = !r.name || r.name === 'Google Maps 推薦餐廳' || r.name.includes('（範例）');
+      const embedQuery = (!isPlaceholderTitle ? `${r.name} ${r.area || ''}`.trim() : '');
+
       return `
         <article class="rest-card ${isLeader ? 'is-leader' : ''}">
           <div class="rest-head">
             <h3 class="rest-title serif">${isLeader ? '🏆 ' : ''}${esc(r.name)}</h3>
             <span class="vote-pill mono">👍 ${r.votes || 0} 票</span>
           </div>
+          ${(r.area || r.cuisine || r.budget || r.transit) ? `
           <div class="rest-tags">
             ${r.area ? `<span class="meta-tag">📍 ${esc(r.area)}</span>` : ''}
-            ${r.cuisine ? `<span class="meta-tag">🍲 ${esc(r.cuisine)}</span>` : ''}
+            ${r.cuisine ? `<span class="meta-tag">⭐ ${esc(r.cuisine)}</span>` : ''}
             ${r.budget ? `<span class="meta-tag">💰 ${esc(r.budget)}</span>` : ''}
             ${r.transit ? `<span class="meta-tag">🚗 ${esc(r.transit)}</span>` : ''}
-          </div>
-          ${r.reason ? `<p class="rest-reason">「${esc(r.reason)}」— <strong>${esc(r.recommender || '同學')}</strong></p>` : ''}
+          </div>` : ''}
+          ${embedQuery ? `<iframe class="rest-map-embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(embedQuery)}&hl=zh-TW&z=16&output=embed" title="${esc(r.name)} 地圖"></iframe>` : ''}
+          ${r.reason ? `<p class="rest-reason">📝 ${esc(r.reason)} — <strong>${esc(r.recommender || '同學')}</strong></p>` : `<p class="muted-text" style="margin:0;">推薦人：${esc(r.recommender || '同學')}</p>`}
           <div class="voters-line">投票支持：${(r.voters || []).length ? esc(r.voters.join('、')) : '尚無人投票'}</div>
           <div class="rest-foot">
             <div>
-              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">🗺️ 地圖／介紹 ↗</a>` : `<span class="muted-text">推薦人：${esc(r.recommender || '同學')}</span>`}
+              ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">🗺️ Google Maps 詳情 ↗</a>` : ''}
             </div>
             <button class="btn btn-sm ${votedByMe ? 'btn-secondary' : 'btn-primary'}" data-vote-rest="${esc(r.id)}">
               ${votedByMe ? '✓ 已投這家（取消）' : '👍 投這家一票'}
@@ -1587,13 +1627,19 @@
 
     $('#form-restaurant').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = $('#btn-submit-rest');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在讀取 Google Maps 資訊...'; }
+
+      const rawMap = $('#rest-map-input').value.trim();
+      const parsed = parseGoogleMapsInput(rawMap);
       const payload = {
-        name: $('#rest-name').value.trim(),
-        area: $('#rest-area').value.trim(),
-        cuisine: $('#rest-cuisine').value.trim(),
-        budget: $('#rest-budget').value.trim(),
-        transit: $('#rest-transit').value.trim(),
-        url: $('#rest-url').value.trim(),
+        rawMap,
+        name: parsed.name,
+        area: parsed.area,
+        cuisine: '',
+        budget: '',
+        transit: '',
+        url: parsed.url,
         reason: $('#rest-reason').value.trim(),
         recommender: state.nickname
       };
@@ -1605,6 +1651,8 @@
         closeModal('modal-restaurant');
       } catch (err) {
         toast('❌ 新增餐廳失敗：' + err.message, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '👍 新增並投它一票'; }
       }
     });
 

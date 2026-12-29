@@ -409,25 +409,92 @@ function addClassmate(p) {
   return { ok: true, id: id, updatedAt: now };
 }
 
+function resolveGoogleMapsMeta(rawUrl, fallbackName, fallbackArea) {
+  let name = String(fallbackName || '').trim();
+  let area = String(fallbackArea || '').trim();
+  let cuisine = '';
+  let finalUrl = String(rawUrl || '').trim();
+
+  if (!finalUrl || !/^https?:\/\//i.test(finalUrl)) {
+    return { name: name || '推薦餐廳', area: area, cuisine: cuisine, url: finalUrl };
+  }
+
+  try {
+    // 1. 展開 Google Maps 短網址（maps.app.goo.gl / goo.gl/maps）
+    if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(finalUrl)) {
+      const r0 = UrlFetchApp.fetch(finalUrl, {
+        followRedirects: false,
+        muteHttpExceptions: true,
+        headers: { 'Accept-Language': 'zh-TW,zh;q=0.9' }
+      });
+      const loc = r0.getHeaders()['Location'] || r0.getHeaders()['location'];
+      if (loc) finalUrl = loc;
+    }
+
+    // 2. 從展開後的 /maps/place/<名稱>/ 擷取精確店名
+    const pm = finalUrl.match(/\/maps\/place\/([^/@?]+)/i);
+    if (pm && pm[1]) {
+      const decoded = decodeURIComponent(pm[1].replace(/\+/g, ' ')).trim();
+      if (decoded && (!name || name === 'Google Maps 推薦餐廳')) {
+        name = decoded;
+      }
+    }
+
+    // 3. 嘗試讀取 og:title（店名 · 地址）與 og:description（評分 · 菜系分類）
+    const resp = UrlFetchApp.fetch(finalUrl, {
+      followRedirects: true,
+      muteHttpExceptions: true,
+      headers: {
+        'User-Agent': 'facebookexternalhit/1.1',
+        'Accept-Language': 'zh-TW,zh;q=0.9'
+      }
+    });
+    const html = resp.getContentText('UTF-8') || '';
+    const ogTitle = (html.match(/<meta[^>]+(?:property|itemprop)="og:title"[^>]+content="([^"]+)"/i) ||
+                     html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:title"/i) || [])[1] || '';
+    const ogDesc = (html.match(/<meta[^>]+(?:property|itemprop)="og:description"[^>]+content="([^"]+)"/i) ||
+                    html.match(/<meta[^>]+content="([^"]+)"[^>]+(?:property|itemprop)="og:description"/i) || [])[1] || '';
+
+    if (ogTitle && ogTitle !== 'Google Maps') {
+      const cleanTitle = ogTitle.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+      const parts = cleanTitle.split(/\s*[·・]\s*/);
+      if (parts[0] && (!name || name === 'Google Maps 推薦餐廳')) name = parts[0].trim();
+      if (parts.length > 1 && !area) area = parts.slice(1).join(' ').trim();
+    }
+    if (ogDesc && !/Find local businesses/i.test(ogDesc)) {
+      cuisine = ogDesc.replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
+    }
+  } catch (_) {}
+
+  return {
+    name: name || 'Google Maps 推薦餐廳',
+    area: area,
+    cuisine: cuisine,
+    url: String(rawUrl || finalUrl).trim()
+  };
+}
+
 function addRestaurant(p) {
   const sheet = getSpreadsheet().getSheetByName(SHEETS.RESTAURANTS);
   const id = nextCode(sheet, 'R');
   const recommender = String(p.recommender || '同學').trim();
   const initialVoters = recommender ? [recommender] : [];
+  const meta = resolveGoogleMapsMeta(p.url, p.name, p.area);
+
   sheet.appendRow([
     id,
-    String(p.name || '').trim(),
-    String(p.area || '').trim(),
-    String(p.cuisine || '').trim(),
+    meta.name,
+    meta.area || String(p.area || '').trim(),
+    meta.cuisine || String(p.cuisine || '').trim(),
     String(p.budget || '').trim(),
     String(p.transit || '').trim(),
-    String(p.url || '').trim(),
+    meta.url,
     recommender,
     String(p.reason || '').trim(),
     initialVoters.length,
     initialVoters.join(', ')
   ]);
-  return { ok: true, id: id };
+  return { ok: true, id: id, resolved: meta };
 }
 
 function voteRestaurant(p) {

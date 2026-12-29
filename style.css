@@ -1197,6 +1197,13 @@ html, body {
   font-size: 0.79rem;
 }
 .rest-reason { font-size: 0.88rem; color: var(--text); margin: 0; }
+.rest-map-embed {
+  width: 100%;
+  height: 155px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-warm);
+}
 .voters-line { font-size: 0.81rem; color: var(--text-muted); }
 .rest-foot {
   margin-top: auto;
