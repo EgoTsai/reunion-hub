@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229h" />
+  <link rel="stylesheet" href="style.css?v=20261229i" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -45,43 +45,39 @@
 
       <form id="auth-form" class="auth-form">
         <div class="form-group">
-          <label for="login-nickname">你的姓名或綽號（登入後可快速簽到、修改名片與上傳照片）</label>
-          <input id="login-nickname" type="text" placeholder="例如：王小明、阿蔡" required autocomplete="name" />
+          <label for="login-nickname">姓名或綽號</label>
+          <input id="login-nickname" type="text" placeholder="例如：王小明" required autocomplete="name" />
         </div>
 
         <div id="api-url-toggle-row" class="hidden" style="margin-bottom:10px;text-align:right;">
-          <button type="button" id="btn-show-api-url" class="link-btn">⚙️ 進階：檢視或更換後端網址</button>
+          <button type="button" id="btn-show-api-url" class="link-btn">⚙️ 進階設定</button>
         </div>
 
         <div id="api-url-group" class="form-group">
           <label for="login-api-url">
-            Google Apps Script 網址（僅首次連線需填入）
-            <button type="button" id="toggle-api-help" class="link-btn">怎麼取得？</button>
+            後端連線網址
+            <button type="button" id="toggle-api-help" class="link-btn">說明</button>
           </label>
           <input id="login-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
           <div id="api-help-box" class="help-box hidden">
-            1. 開啟「小學同學會籌備協作總表」→「擴充功能」→「Apps Script」<br/>
-            2. 貼上後端程式碼 → 右上角「部署」→「新增部署作業」→ 選「網頁應用程式」<br/>
-            3. 執行身分選「我」、誰可以存取選「所有人」，複製產生的 <code>/exec</code> 網址貼入此處即可。
+            Apps Script 部署產生的 <code>/exec</code> 網址。
           </div>
         </div>
 
         <div class="form-group">
-          <label for="login-passcode">籌備通關密語（保護同學通訊錄與回憶照片）</label>
-          <input id="login-passcode" type="password" placeholder="請輸入籌備小組共用密語" required />
+          <label for="login-passcode">通關密語</label>
+          <input id="login-passcode" type="password" placeholder="請輸入通關密語" required />
         </div>
 
         <div id="auth-error" class="error-msg hidden"></div>
 
         <div class="auth-actions">
           <button type="submit" id="btn-login" class="btn btn-primary btn-lg">🔓 進入協作基地</button>
-          <button type="button" id="btn-demo" class="btn btn-outline">👀 先看體驗展示模式（範本假資料）</button>
+          <button type="button" id="btn-demo" class="btn btn-outline">👀 體驗展示模式</button>
         </div>
       </form>
 
-      <div class="auth-footer">
-        🛡️ 隱私保護架構：本網站程式碼託管於 GitHub，<strong>不含任何同學個資</strong>；所有名單與回憶照片皆安全儲存於私人 Google 雲端。
-      </div>
+      <div class="auth-footer">🛡️ 僅限雙城信班同學使用</div>
     </div>
   </section>
 
@@ -142,7 +138,6 @@
           <div class="checkin-banner-text">
             <div class="checkin-banner-eyebrow">👋 歡迎回到新店雙城國小・信班</div>
             <h3 id="checkin-cta-title" class="serif">已聯絡上的同學，請先花 10 秒上線簽到！</h3>
-            <p id="checkin-cta-desc">確認出席意願、自行更新最新電話與地址；如果名單裡沒有你的名片，也能立刻建立一張新的喔！</p>
           </div>
           <div class="checkin-banner-actions">
             <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到／建立新名片</button>
@@ -152,23 +147,23 @@
 
         <div class="hero-card">
           <div class="hero-top">
-            <div>
+            <div class="hero-title-wrap">
               <div class="hero-eyebrow">📢 籌備公告欄</div>
-              <h2 id="overview-subtitle" class="serif">目標：全班到齊大合照</h2>
-              <p id="overview-announcement" class="hero-announcement"></p>
+              <div class="hero-goal-row">
+                <h2 id="overview-subtitle" class="serif">目標：全班到齊大合照</h2>
+                <span id="overview-announcement" class="hero-steps-line serif">1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐</span>
+              </div>
             </div>
             <div class="hero-btns">
-              <a id="btn-line-group" href="#" target="_blank" rel="noopener" class="btn btn-line hidden">💬 加入 LINE 群組</a>
-              <button id="btn-edit-settings" class="btn btn-sm btn-light">✏️ 編輯公告設定</button>
+              <a id="btn-line-group" href="#" target="_blank" rel="noopener" class="btn btn-line hidden">💬 LINE 群組</a>
+              <button id="btn-edit-settings" class="btn btn-sm btn-light">✏️ 編輯公告</button>
             </div>
           </div>
 
           <div class="progress-hero">
             <div class="progress-header">
               <span class="progress-label">🎯 目前簽到與聯繫統計</span>
-              <span class="progress-nums">
-                目前名單已建檔 <strong id="kpi-total" class="mono">0</strong> 位（完整全班名單待畢業紀念冊上傳後持續補齊）
-              </span>
+              <span class="progress-nums">目前已建檔 <strong id="kpi-total" class="mono">0</strong> 位</span>
             </div>
             <div class="kpi-grid">
               <div class="kpi-box">
@@ -226,10 +221,7 @@
           <!-- 最新時光回憶預覽 -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3 class="serif">📸 最新時光回憶錄</h3>
-                <p class="card-sub">雙城校園風景與珍藏老照片，歡迎所有同學一起上傳！</p>
-              </div>
+              <h3 class="serif">📸 最新時光回憶錄</h3>
               <div style="display:flex;gap:6px;">
                 <button class="btn btn-xs btn-secondary" data-open-upload-mem="1">📷 上傳</button>
                 <button class="btn btn-xs btn-outline" data-goto="memories">全部回憶 →</button>
@@ -242,10 +234,7 @@
         <!-- 籌備待辦清單 -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3 class="serif">✅ 籌備進度與待辦清單</h3>
-              <p class="card-sub">點擊狀態標籤即可快速切換「未開始 → 進行中 → 已完成」</p>
-            </div>
+            <h3 class="serif">✅ 籌備進度與待辦清單</h3>
             <button id="btn-open-add-task" class="btn btn-sm btn-primary">＋ 新增待辦</button>
           </div>
           <div id="tasks-list" class="tasks-list"></div>
@@ -256,12 +245,11 @@
       <section id="tab-classmates" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📋 雙城信班同學通訊錄與自助簽到</h2>
-            <p class="panel-sub">每位同學皆可自行點選<strong>「✏️ 修改電話／地址」</strong>更新近況；若名單裡沒有你的名字，請點<strong>「➕ 建立新同學名片」</strong>！</p>
+            <h2 class="serif">📋 通訊錄與簽到</h2>
           </div>
           <div class="panel-actions">
-            <button id="btn-cm-checkin" class="btn btn-sm btn-primary">✍️ 我要上線簽到</button>
-            <button id="btn-open-add-classmate" class="btn btn-sm btn-secondary">➕ 建立新同學名片</button>
+            <button id="btn-cm-checkin" class="btn btn-sm btn-primary">✍️ 上線簽到</button>
+            <button id="btn-open-add-classmate" class="btn btn-sm btn-secondary">➕ 建立新名片</button>
             <button id="btn-toggle-script" class="btn btn-sm btn-outline">📞 撥打小抄</button>
           </div>
         </div>
@@ -303,22 +291,12 @@
       <section id="tab-memories" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📸 雙城信班時光回憶錄</h2>
-            <p class="panel-sub">歡迎<strong>所有同學</strong>自由上傳雙城國小老照片、畢業紀念冊、校園風景或現在近況照！同學會現場可直接開啟「幻燈片放映」一起重溫！</p>
+            <h2 class="serif">📸 時光回憶錄</h2>
           </div>
           <div class="panel-actions">
-            <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 懷舊幻燈片播放</button>
-            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳照片到回憶錄</button>
+            <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 幻燈片播放</button>
+            <button id="btn-open-upload-memory" class="btn btn-sm btn-primary">📷 上傳回憶照片</button>
           </div>
-        </div>
-
-        <!-- 全體同學共創邀請小卡 -->
-        <div class="memory-invite-strip">
-          <div>
-            <strong>🌟 人人都是雙城回憶錄作者！</strong>
-            <span>手機翻拍畢業紀念冊、抽屜裡的泛黃照片，或拍張現在的自己向老同學打招呼，點一下就能直接上傳並附上故事。</span>
-          </div>
-          <button class="btn btn-sm btn-secondary" data-open-upload-mem="1">＋ 我也要上傳回憶</button>
         </div>
 
         <div id="memory-era-filters" class="chip-group">
@@ -339,11 +317,10 @@
       <section id="tab-restaurants" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">🍽️ 同學會餐廳推薦與投票</h2>
-            <p class="panel-sub">歡迎推薦適合 20～30 人聚會聊天、好停車或近捷運站的包廂餐廳，每人可複選按讚支持！</p>
+            <h2 class="serif">🍽️ 餐廳推薦</h2>
           </div>
           <div class="panel-actions">
-            <button id="btn-open-add-restaurant" class="btn btn-sm btn-primary">＋ 推薦一家餐廳</button>
+            <button id="btn-open-add-restaurant" class="btn btn-sm btn-primary">＋ 推薦餐廳</button>
           </div>
         </div>
         <div id="restaurants-grid" class="cards-grid"></div>
@@ -353,8 +330,7 @@
       <section id="tab-dates" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📅 同學會日期與時段投票</h2>
-            <p class="panel-sub">預設為 <strong>2027 農曆大年初三、初四、初五</strong>，也歡迎點右上角「＋ 提議新日期」建議其他時間！</p>
+            <h2 class="serif">📅 日期投票</h2>
           </div>
           <div class="panel-actions">
             <button id="btn-open-add-date" class="btn btn-sm btn-primary">＋ 提議新日期</button>
@@ -367,12 +343,11 @@
       <section id="tab-files" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">☁️ 雲端共用資料與檔案上傳</h2>
-            <p class="panel-sub">集中存放畢業紀念冊掃描檔、場勘菜單、預算表與各式資料，上傳後直接安全歸檔於私人 Google 雲端硬碟。</p>
+            <h2 class="serif">☁️ 雲端資料</h2>
           </div>
           <div class="panel-actions">
-            <a id="btn-open-drive-folder" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline hidden">📁 開啟雲端資料夾（傳大檔）</a>
-            <button id="btn-open-upload-file" class="btn btn-sm btn-primary">⬆️ 上傳檔案至雲端</button>
+            <a id="btn-open-drive-folder" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline hidden">📁 雲端資料夾</a>
+            <button id="btn-open-upload-file" class="btn btn-sm btn-primary">⬆️ 上傳檔案</button>
           </div>
         </div>
 
@@ -882,9 +857,8 @@
         <button class="icon-close" data-close-modal="modal-invite">✕</button>
       </div>
       <div class="modal-body">
-        <p class="panel-sub">複製下方訊息貼到 <strong>LINE</strong> 給已聯絡上的同學！連結已自動加上 <code>?openExternalBrowser=1</code>，在 LINE 裡點擊會自動使用<strong>外部瀏覽器（Safari / Chrome）</strong>開啟！</p>
         <div class="form-group">
-          <label for="invite-text">一鍵複製 LINE 邀請訊息（含外部瀏覽器開啟連結）</label>
+          <label for="invite-text">LINE 邀請訊息（點擊自動開啟外部瀏覽器）</label>
           <textarea id="invite-text" rows="8" readonly></textarea>
         </div>
         <div class="modal-footer">
@@ -895,7 +869,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229h"></script>
-  <script src="app.js?v=20261229h"></script>
+  <script src="config.js?v=20261229i"></script>
+  <script src="app.js?v=20261229i"></script>
 </body>
 </html>

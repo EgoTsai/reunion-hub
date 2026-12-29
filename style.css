@@ -605,17 +605,21 @@ html, body {
   letter-spacing: 0.04em;
   margin-bottom: 4px;
 }
-.hero-card h2 { margin: 0 0 10px; font-size: 1.48rem; color: var(--text-strong); }
-.hero-announcement {
-  margin: 0;
-  color: var(--text);
-  font-size: 0.94rem;
-  max-width: 740px;
-  background: var(--hero-sub-bg);
-  padding: 10px 14px;
-  border-radius: 10px;
-  border-left: 4px solid var(--accent);
+.hero-title-wrap { flex: 1; min-width: 220px; }
+.hero-goal-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
 }
+.hero-card h2 { margin: 0; font-size: 1.48rem; color: var(--text-strong); white-space: nowrap; }
+.hero-steps-line {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.5;
+}
+[data-theme="light"] .hero-steps-line { color: #B9382C; }
 .hero-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .progress-hero {

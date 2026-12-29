@@ -186,7 +186,7 @@
         '活動副標': '目標：全班到齊大合照',
         '目標日期暫定': '2027 農曆大年初三～初五（投票中）',
         'LINE群組連結': '',
-        '最新公告': '👀 目前為展示模式（皆為虛構範例資料）。你可以切換右上角「☀️ 淡色／🌙 暗色」、試用上線簽到、投票初三～初五日期或上傳回憶錄照片！'
+        '最新公告': '1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐'
       },
       classmates: [
         { id: 'C01', name: '王小明（範例）', phone8: '02-2210-0001', phone7: '2100001', address: '新北市新店區富貴街範例1號', status: '已確認出席', contact: 'LINE: ming_demo', owner: '發起人', updatedBy: '王小明', note: '已上線簽到！好久不見大家！', updatedAt: '2026-12-29' },
@@ -484,22 +484,20 @@
   function renderOverview() {
     const d = state.data;
     const s = d.settings || {};
-    $('#overview-subtitle').textContent = s['活動副標'] || CFG.APP_SUBTITLE;
-    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位雙城信班同學上線簽到、更新電話地址、投票春節聚餐日期與上傳回憶錄！';
+    setText('#overview-subtitle', s['活動副標'] || CFG.APP_SUBTITLE);
+    setText('#overview-announcement', s['最新公告'] || '1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐');
 
     // Update personalized Check-in CTA banner
     const myCard = findMyClassmateCard();
     const banner = $('#checkin-cta-banner');
     if (myCard && (myCard.status === '已確認出席' || myCard.status === '已聯繫')) {
       banner.classList.add('is-checked-in');
-      $('#checkin-cta-title').textContent = `🎉 哈囉 ${myCard.name}！你已經完成上線簽到囉（${myCard.status}）`;
-      $('#checkin-cta-desc').textContent = '電話、地址或出席狀況若有變動，隨時都可以點右側按鈕自行修改，也歡迎上傳幾張老照片到回憶錄！';
-      $('#btn-banner-checkin').textContent = '✏️ 修改我的電話／地址與簽到狀態';
+      setText('#checkin-cta-title', `🎉 ${myCard.name} 已完成簽到（${myCard.status}）`);
+      setText('#btn-banner-checkin', '✏️ 修改我的電話／地址');
     } else {
       banner.classList.remove('is-checked-in');
-      $('#checkin-cta-title').textContent = '已聯絡上的同學，請先花 10 秒上線簽到！';
-      $('#checkin-cta-desc').textContent = '認領名字後即可自行更新最新電話與地址；如果舊名單裡沒有你的名片，也能立刻建立一張新的喔！';
-      $('#btn-banner-checkin').textContent = '✍️ 立即上線簽到／建立新名片';
+      setText('#checkin-cta-title', '已聯絡上的同學，請先花 10 秒上線簽到！');
+      setText('#btn-banner-checkin', '✍️ 立即上線簽到／建立新名片');
     }
 
     const lineBtn = $('#btn-line-group');
@@ -528,7 +526,7 @@
     const signedList = cm.filter((c) => c.status === '已確認出席' || c.status === '已聯繫');
     const pillsEl = $('#signed-in-pills');
     if (!signedList.length) {
-      pillsEl.innerHTML = `<span class="muted-text">還沒有人簽到，快點擊上方「✍️ 上線簽到」搶頭香！</span>`;
+      pillsEl.innerHTML = `<span class="muted-text">尚無人簽到</span>`;
     } else {
       pillsEl.innerHTML = signedList.map((c) => {
         const icon = c.status === '已確認出席' ? '🎉' : '✅';
