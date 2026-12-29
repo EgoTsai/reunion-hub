@@ -3,8 +3,8 @@
 
   const CFG = window.REUNION_CONFIG || {
     DEFAULT_API_URL: '',
-    APP_TITLE: '信班小學同學會｜全員集結協作中心',
-    APP_SUBTITLE: '目標：湊齊當年信班每一位同學，一起重溫童年時光！',
+    APP_TITLE: '2027 雙城信班小學同學會｜全員集結協作中心',
+    APP_SUBTITLE: '目標：全班報到完成',
     IMAGE_MAX_DIM: 1600,
     IMAGE_QUALITY: 0.84,
     MAX_DOC_MB: 8
@@ -14,11 +14,13 @@
     API_URL: 'reunion_api_url',
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
-    DEMO_DATA: 'reunion_demo_data_v2'
+    THEME: 'reunion_theme',
+    DEMO_DATA: 'reunion_demo_data_v3'
   };
 
   const state = {
     mode: 'live', // 'live' | 'demo'
+    theme: 'dark', // 'dark' (藍黑高對比) | 'light' (暖色淡色)
     apiUrl: '',
     passcode: '',
     nickname: '',
@@ -87,6 +89,19 @@
       || null;
   }
 
+  function applyTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    state.theme = next;
+    document.documentElement.setAttribute('data-theme', next);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', next === 'dark' ? '#070C17' : '#FAF5EC');
+    $$('[data-toggle-theme]').forEach((btn) => {
+      btn.textContent = next === 'dark' ? '☀️ 淡色' : '🌙 暗色';
+      btn.title = next === 'dark' ? '切換為暖色調淡色介面' : '切換為藍黑高對比暗色介面';
+    });
+    try { localStorage.setItem(STORAGE_KEYS.THEME, next); } catch (_) {}
+  }
+
   function toast(msg, type = 'info') {
     const container = $('#toast-container');
     const el = document.createElement('div');
@@ -134,10 +149,10 @@
         </linearGradient>
       </defs>
       <rect width="800" height="600" fill="url(#g)"/>
-      <rect x="34" y="34" width="732" height="532" rx="18" fill="none" stroke="rgba(255,240,215,0.45)" stroke-width="3" stroke-dasharray="10 8"/>
+      <rect x="34" y="34" width="732" height="532" rx="18" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3" stroke-dasharray="10 8"/>
       <text x="400" y="255" font-size="112" text-anchor="middle">${emoji}</text>
-      <text x="400" y="365" font-size="38" font-family="serif" font-weight="700" fill="#FAF5EC" text-anchor="middle">${title}</text>
-      <text x="400" y="420" font-size="22" font-family="sans-serif" fill="rgba(250,245,236,0.84)" text-anchor="middle">${sub}</text>
+      <text x="400" y="365" font-size="38" font-family="serif" font-weight="700" fill="#FFFFFF" text-anchor="middle">${title}</text>
+      <text x="400" y="420" font-size="22" font-family="sans-serif" fill="rgba(255,255,255,0.88)" text-anchor="middle">${sub}</text>
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
@@ -147,9 +162,9 @@
     if (saved) {
       try { return JSON.parse(saved); } catch (_) {}
     }
-    const p1 = makeSampleSvgPhoto('#3B2A1E', '#6B482E', '🏫', '六年信班畢業大合照（範例）', '1990年代・母校操場榕樹下');
+    const p1 = makeSampleSvgPhoto('#0D2345', '#1E4E79', '🏫', '新店雙城國小校園（展示範例）', '安康路三段322號・共同的童年記憶');
     const p2 = makeSampleSvgPhoto('#5C2B1E', '#9C512B', '🚌', '畢業旅行遊覽車合影（範例）', '大家一起唱卡拉OK的午後');
-    const p3 = makeSampleSvgPhoto('#1F382C', '#38624D', '📜', '泛黃的手寫通訊錄（範例）', '一切的起點！準備找齊所有人');
+    const p3 = makeSampleSvgPhoto('#143B34', '#266B5D', '📜', '泛黃的手寫通訊錄（範例）', '一切的起點！準備找齊全班');
 
     return {
       syncedAt: formatNow() + ' (展示模式)',
@@ -157,12 +172,11 @@
       driveMemoryFolderUrl: '',
       sheetUrl: '',
       settings: {
-        '活動標題': '信班小學同學會｜全員集結協作中心（體驗展示）',
-        '活動副標': '目標：湊齊當年信班每一位同學，一起重溫童年時光！',
-        '目標日期暫定': '2027年3～4月（週末午宴投票中）',
-        '活動地點區域': '新北市新店區（大坪林／七張／安坑沿線）',
+        '活動標題': '2027 雙城信班小學同學會｜全員集結協作中心',
+        '活動副標': '目標：全班報到完成',
+        '目標日期暫定': '2027 農曆大年初三～初五（投票中）',
         'LINE群組連結': '',
-        '最新公告': '👀 目前為展示模式（皆為虛構範例資料）。你可以測試「✍️ 上線簽到／建立新名片」、自行修改電話地址、以及上傳照片到「📸 時光回憶錄」！'
+        '最新公告': '👀 目前為展示模式（皆為虛構範例資料）。你可以切換右上角「☀️ 淡色／🌙 暗色」、試用上線簽到、投票初三～初五日期或上傳回憶錄照片！'
       },
       classmates: [
         { id: 'C01', name: '王小明（範例）', phone8: '02-2210-0001', phone7: '2100001', address: '新北市新店區富貴街範例1號', status: '已確認出席', contact: 'LINE: ming_demo', owner: '發起人', updatedBy: '王小明', note: '已上線簽到！好久不見大家！', updatedAt: '2026-12-29' },
@@ -176,12 +190,12 @@
         { id: 'R02', name: '裕隆城／小碧潭聚餐餐廳（範例）', area: '捷運七張／小碧潭', cuisine: '義式／港點', budget: 'NT$ 700–1,000', transit: '商場地下室大型停車場', url: '', recommender: '陳小華', reason: '帶小朋友或長輩同行最方便，吃飽還能喝咖啡續攤', votes: 2, voters: ['陳小華', '發起人'] }
       ],
       dates: [
-        { id: 'D01', date: '2027-03-13 (六)', slot: '中午 12:00', note: '春季週末午宴', proposer: '籌備小組', yesCount: 3, yesList: ['發起人', '王小明', '陳小華'], noList: [] },
-        { id: 'D02', date: '2027-03-20 (六)', slot: '中午 12:00', note: '三月下旬週六', proposer: '籌備小組', yesCount: 2, yesList: ['發起人', '陳小華'], noList: ['王小明'] },
-        { id: 'D03', date: '2027-04-10 (六)', slot: '晚上 18:00', note: '清明連假後一週', proposer: '籌備小組', yesCount: 2, yesList: ['王小明', '發起人'], noList: [] }
+        { id: 'D01', date: '2027-02-08 (一) 大年初三', slot: '中午 12:00', note: '農曆大年初三春節連假聚餐', proposer: '籌備小組', yesCount: 3, yesList: ['發起人', '王小明', '陳小華'], noList: [] },
+        { id: 'D02', date: '2027-02-09 (二) 大年初四', slot: '中午 12:00', note: '農曆大年初四春節補假聚餐', proposer: '籌備小組', yesCount: 2, yesList: ['發起人', '陳小華'], noList: ['王小明'] },
+        { id: 'D03', date: '2027-02-10 (三) 大年初五', slot: '中午 12:00', note: '農曆大年初五連假收假前大團聚', proposer: '籌備小組', yesCount: 2, yesList: ['王小明', '發起人'], noList: [] }
       ],
       memories: [
-        { id: 'M01', title: '六年信班畢業大合照（範例）', era: '國小時期', story: '還記得拍照那天太陽超大，大家在榕樹下笑得超開心！上傳真實照片後就能取代這些範本喔。', uploader: '發起人', fileId: 'demo-p1', driveUrl: '', dataUrl: p1, likes: 5, comments: [{ author: '王小明', text: '天啊這張我居然還留著！', time: '2026-12-29 13:45' }], uploadedAt: '2026-12-29', note: '' },
+        { id: 'M01', title: '新店雙城國小校園（範例）', era: '雙城校園', story: '安康路三段322號！滿滿的童年回憶都在這裡。', uploader: '發起人', fileId: 'demo-p1', driveUrl: '', dataUrl: p1, likes: 5, comments: [{ author: '王小明', text: '雙城國小變化好大但還是好懷念！', time: '2026-12-29 14:20' }], uploadedAt: '2026-12-29', note: '' },
         { id: 'M02', title: '畢業旅行遊覽車大合唱（範例）', era: '畢業旅行', story: '沿路唱不停、零食整車傳著吃，絕對是最難忘的兩天一夜！', uploader: '王小明', fileId: 'demo-p2', driveUrl: '', dataUrl: p2, likes: 3, comments: [], uploadedAt: '2026-12-29', note: '' },
         { id: 'M03', title: '泛黃的信班手寫通訊錄（範例）', era: '泛黃紀念物', story: '翻出這張老通訊錄的那一刻，就決定一定要把大家再聚在一起！', uploader: '陳小華', fileId: 'demo-p3', driveUrl: '', dataUrl: p3, likes: 4, comments: [], uploadedAt: '2026-12-29', note: '' }
       ],
@@ -190,8 +204,8 @@
       ],
       tasks: [
         { id: 'T01', phase: '階段一：尋人', title: '建立線上協作網站並數位化通訊錄', owner: '發起人', dueDate: '2026-12-29', status: '已完成', note: '已完成建檔' },
-        { id: 'T02', phase: '階段一：尋人', title: '邀已找到的同學上線簽到、更新聯絡方式並分工找人', owner: '籌備小組', dueDate: '2027-01-05', status: '進行中', note: '優先聯絡同街巷鄰居' },
-        { id: 'T03', phase: '階段二：定案', title: '完成餐廳推薦與時間日期投票', owner: '全體同學', dueDate: '2027-02-20', status: '未開始', note: '' }
+        { id: 'T02', phase: '階段一：尋人', title: '邀已找到的同學上線簽到、上傳畢業紀念冊補齊全班名單', owner: '籌備小組', dueDate: '2027-01-05', status: '進行中', note: '優先聯絡同街巷鄰居' },
+        { id: 'T03', phase: '階段二：定案', title: '完成初三～初五日期投票與餐廳推薦投票', owner: '全體同學', dueDate: '2027-01-25', status: '未開始', note: '過年餐廳需提早訂位！' }
       ]
     };
   }
@@ -293,7 +307,7 @@
     return '';
   }
 
-  // ---------- Client-side Image Compression for Fast Upload ----------
+  // ---------- Client-side Image Compression ----------
   function compressImage(file, maxDim = CFG.IMAGE_MAX_DIM, quality = CFG.IMAGE_QUALITY) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -449,7 +463,7 @@
 
     const cm = state.data.classmates || [];
     const found = cm.filter((c) => c.status === '已聯繫' || c.status === '已確認出席').length;
-    $('#badge-classmates').textContent = `${found}/${cm.length}`;
+    $('#badge-classmates').textContent = `已簽 ${found}`;
     $('#badge-memories').textContent = String((state.data.memories || []).length);
   }
 
@@ -457,7 +471,7 @@
     const d = state.data;
     const s = d.settings || {};
     $('#overview-subtitle').textContent = s['活動副標'] || CFG.APP_SUBTITLE;
-    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位信班同學上線簽到、更新電話地址、投票餐廳與上傳回憶錄！';
+    $('#overview-announcement').textContent = s['最新公告'] || '歡迎各位雙城信班同學上線簽到、更新電話地址、投票春節聚餐日期與上傳回憶錄！';
 
     // Update personalized Check-in CTA banner
     const myCard = findMyClassmateCard();
@@ -489,13 +503,8 @@
     const contacted = cm.filter((c) => c.status === '已聯繫').length;
     const searching = cm.filter((c) => c.status === '尋找中').length;
     const pending = cm.filter((c) => c.status === '未聯繫').length;
-    const found = confirmed + contacted;
-    const pct = total > 0 ? Math.round((found / total) * 100) : 0;
 
-    $('#kpi-found').textContent = String(found);
     $('#kpi-total').textContent = String(total);
-    $('#kpi-percent').textContent = `${pct}%`;
-    $('#progress-fill').style.width = `${pct}%`;
     $('#kpi-confirmed').textContent = String(confirmed);
     $('#kpi-contacted').textContent = String(contacted);
     $('#kpi-searching').textContent = String(searching);
@@ -518,7 +527,7 @@
     if (sortedDates.length && sortedDates[0].yesCount > 0) {
       $('#focus-date').textContent = `${sortedDates[0].date} ${sortedDates[0].slot}（${sortedDates[0].yesCount} 人可出席）`;
     } else {
-      $('#focus-date').textContent = s['目標日期暫定'] || '投票進行中';
+      $('#focus-date').textContent = s['目標日期暫定'] || '2027 農曆大年初三～初五（投票中）';
     }
 
     // Top restaurant
@@ -531,27 +540,13 @@
       $('#focus-restaurant').textContent = '尚無推薦餐廳';
     }
 
-    $('#focus-area').textContent = s['活動地點區域'] || '新北市新店區';
-
-    // Direct Drive/Sheet links
-    const sheetA = $('#link-sheet-direct');
-    const driveA = $('#link-drive-direct');
-    const demoHint = $('#link-demo-hint');
-    if (d.sheetUrl || d.driveUploadFolderUrl) {
-      demoHint.classList.add('hidden');
-      if (d.sheetUrl) { sheetA.href = d.sheetUrl; sheetA.classList.remove('hidden'); }
-      if (d.driveUploadFolderUrl) {
-        driveA.href = d.driveUploadFolderUrl;
-        driveA.classList.remove('hidden');
-        const filesDriveBtn = $('#btn-open-drive-folder');
-        filesDriveBtn.href = d.driveUploadFolderUrl;
-        filesDriveBtn.classList.remove('hidden');
-      }
+    // Keep Drive folder shortcut ONLY inside the Files tab
+    const filesDriveBtn = $('#btn-open-drive-folder');
+    if (d.driveUploadFolderUrl) {
+      filesDriveBtn.href = d.driveUploadFolderUrl;
+      filesDriveBtn.classList.remove('hidden');
     } else {
-      demoHint.classList.remove('hidden');
-      sheetA.classList.add('hidden');
-      driveA.classList.add('hidden');
-      $('#btn-open-drive-folder').classList.add('hidden');
+      filesDriveBtn.classList.add('hidden');
     }
 
     // Overview memory preview (latest 3)
@@ -691,7 +686,7 @@
 
     const wall = $('#memories-wall');
     if (!filtered.length) {
-      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個年代分類還沒有照片，點右上角「📷 上傳照片到回憶錄」成為第一位分享者！</div>`;
+      wall.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">這個分類還沒有照片，點右上角「📷 上傳照片到回憶錄」成為第一位分享者！</div>`;
       return;
     }
 
@@ -772,7 +767,7 @@
     const grid = $('#dates-grid');
 
     if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">尚無候選日期，點右上角提議第一個週末吧！</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">尚無候選日期，點右上角提議第一個日期吧！</div>`;
       return;
     }
 
@@ -976,6 +971,10 @@
   }
 
   function init() {
+    // Initialize theme (defaults to 'dark' 藍黑高對比)
+    const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+    applyTheme(savedTheme);
+
     const hashApi = parseHashApiUrl();
     const savedApi = hashApi || localStorage.getItem(STORAGE_KEYS.API_URL) || CFG.DEFAULT_API_URL || '';
     const savedNick = localStorage.getItem(STORAGE_KEYS.NICKNAME) || '';
@@ -1053,7 +1052,7 @@
       localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
       enterApp('demo');
       await syncAll(true);
-      toast('👀 已進入「體驗展示模式」，可試用簽到、自建名片與回憶錄上傳！');
+      toast('👀 已進入「體驗展示模式」，可試用暗/淡主題切換、簽到與回憶錄！');
     });
 
     $('#btn-switch-live').addEventListener('click', () => leaveApp());
@@ -1078,7 +1077,6 @@
     $('#ci-tab-new').addEventListener('click', () => setCheckinMode('new'));
     $('#ci-select-classmate').addEventListener('change', populateCheckinFromSelected);
 
-    // Check-in submit (handles BOTH updating existing card AND creating a brand-new card!)
     $('#form-checkin').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('#btn-submit-checkin');
@@ -1109,7 +1107,6 @@
           }, `✨ 已建立「${name}」的新名片並完成簽到！`);
         }
 
-        // Sync user's active nickname to their checked-in name
         if (name) {
           state.nickname = name;
           localStorage.setItem(STORAGE_KEYS.NICKNAME, name);
@@ -1124,7 +1121,7 @@
       }
     });
 
-    // Quick upload memory triggers (accessible from anywhere!)
+    // Quick upload memory triggers
     $('#btn-quick-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-banner-upload-mem').addEventListener('click', openUploadMemoryModal);
     $('#btn-open-upload-memory').addEventListener('click', openUploadMemoryModal);
@@ -1136,11 +1133,11 @@
       const inviteUrl = isCustomApi ? `${baseUrl}#api=${encodeURIComponent(state.apiUrl)}` : baseUrl;
       const s = (state.data && state.data.settings) || {};
       const msg = [
-        `🎒 ${s['活動標題'] || '信班小學同學會'} 線上協作基地上線啦！`,
+        `🏫 ${s['活動標題'] || CFG.APP_TITLE} 上線啦！`,
         `點開網址輸入密語後，請先幫我做 3 件事：`,
         `1️⃣ 點「✍️ 上線簽到」更新你最新的電話與地址（名單沒看到自己可直接建新名片！）`,
-        `2️⃣ 到「📸 時光回憶錄」上傳珍藏老照片或近況照給大家懷念`,
-        `3️⃣ 順便投票「🍽️ 餐廳」和「📅 日期」！`,
+        `2️⃣ 到「📸 時光回憶錄」看看雙城校園，也上傳你的珍藏老照片給大家懷念`,
+        `3️⃣ 投票「📅 初三～初五日期」和「🍽️ 餐廳」！`,
         `🔗 網址：${inviteUrl}`,
         `🔑 通關密語：${state.passcode ? state.passcode : '（請填入你設定的籌備密語）'}`,
         `⚠️ 內含同學聯絡資訊，請勿公開轉傳至外部社團喔！`
@@ -1163,6 +1160,14 @@
     // Navigation tabs & delegated shortcuts
     $$('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     document.body.addEventListener('click', (e) => {
+      const themeBtn = e.target.closest('[data-toggle-theme]');
+      if (themeBtn) {
+        const next = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        toast(next === 'dark' ? '🌙 已切換為「藍黑高對比」暗色系' : '☀️ 已切換為「暖色調」淡色系');
+        return;
+      }
+
       const gotoBtn = e.target.closest('[data-goto]');
       if (gotoBtn) switchTab(gotoBtn.dataset.goto);
 
@@ -1202,7 +1207,6 @@
       renderClassmates();
     });
 
-    // Classmate inline status change
     $('#classmates-grid').addEventListener('change', async (e) => {
       const sel = e.target.closest('[data-quick-status]');
       if (!sel) return;
@@ -1224,7 +1228,6 @@
       }
     });
 
-    // Classmate claim & edit click
     $('#classmates-grid').addEventListener('click', async (e) => {
       const claimBtn = e.target.closest('[data-claim-cm]');
       if (claimBtn) {
@@ -1305,7 +1308,7 @@
       }
     });
 
-    // Memories: filter, preview, upload, lightbox, like, comment, slideshow
+    // Memories
     $('#memory-era-filters').addEventListener('click', (e) => {
       const b = e.target.closest('.era-chip');
       if (!b) return;
@@ -1668,7 +1671,6 @@
       $('#set-title').value = s['活動標題'] || '';
       $('#set-subtitle').value = s['活動副標'] || '';
       $('#set-target-date').value = s['目標日期暫定'] || '';
-      $('#set-area').value = s['活動地點區域'] || '';
       $('#set-line').value = s['LINE群組連結'] || '';
       $('#set-announcement').value = s['最新公告'] || '';
       openModal('modal-settings');
@@ -1680,7 +1682,6 @@
         '活動標題': $('#set-title').value.trim(),
         '活動副標': $('#set-subtitle').value.trim(),
         '目標日期暫定': $('#set-target-date').value.trim(),
-        '活動地點區域': $('#set-area').value.trim(),
         'LINE群組連結': $('#set-line').value.trim(),
         '最新公告': $('#set-announcement').value.trim()
       };

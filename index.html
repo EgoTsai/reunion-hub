@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#171412" />
-  <title>信班小學同學會｜全員集結協作中心</title>
+  <meta name="theme-color" content="#070C17" />
+  <title>2027 雙城信班小學同學會｜全員集結協作中心</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -17,10 +17,11 @@
 
   <!-- 鎖定／登入畫面（未驗證前不顯示任何個資） -->
   <section id="auth-screen" class="auth-screen">
+    <button type="button" class="btn btn-sm btn-outline auth-theme-btn" data-toggle-theme="1" title="切換暗色／淡色主題">☀️ 淡色</button>
     <div class="auth-card">
-      <div class="auth-badge">🏫 小學同學會專屬協作基地</div>
-      <h1 id="auth-title" class="serif">信班小學同學會｜全員集結協作中心</h1>
-      <p id="auth-subtitle" class="auth-sub">目標：湊齊當年信班每一位同學，一起簽到、更新近況、上傳回憶錄！</p>
+      <div class="auth-badge">🏫 新店雙城國小・信班專屬協作基地</div>
+      <h1 id="auth-title" class="serif">2027 雙城信班小學同學會｜全員集結協作中心</h1>
+      <p id="auth-subtitle" class="auth-sub">目標：全班報到完成</p>
 
       <div id="auth-api-notice" class="notice-box hidden">
         <strong>⚙️ 尚未連結 Google 雲端後端</strong>
@@ -75,9 +76,9 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand">
-          <span class="brand-icon">🎒</span>
+          <span class="brand-icon">🏫</span>
           <div>
-            <h1 id="app-title" class="serif">信班小學同學會</h1>
+            <h1 id="app-title" class="serif">2027 雙城信班小學同學會｜全員集結協作中心</h1>
             <div class="brand-meta">
               <span id="mode-pill" class="pill pill-live">☁️ 雲端同步</span>
               <span id="sync-time" class="sync-time">尚未同步</span>
@@ -89,6 +90,7 @@
           <button id="btn-quick-upload-mem" class="btn btn-sm btn-secondary">📷 上傳回憶錄</button>
           <button id="btn-share-invite" class="btn btn-sm btn-outline">🔗 邀請同學</button>
           <button id="btn-user-badge" class="user-pill" title="點擊修改署名">👤 <span id="current-user-name">同學</span></button>
+          <button id="btn-theme-toggle" class="btn btn-sm btn-outline" data-toggle-theme="1" title="切換暗色（藍黑高對比）／淡色（暖色調）">☀️ 淡色</button>
           <button id="btn-refresh" class="btn btn-sm btn-ghost" title="重新同步最新雲端資料">🔄</button>
           <button id="btn-logout" class="btn btn-sm btn-ghost" title="切換連線或登出">⚙️</button>
         </div>
@@ -97,7 +99,7 @@
       <!-- 六大功能頁籤 -->
       <nav class="nav-tabs" role="tablist">
         <button class="nav-tab active" data-tab="overview">📊 進度總覽</button>
-        <button class="nav-tab" data-tab="classmates">📋 通訊錄與簽到 <span id="badge-classmates" class="tab-badge">0/0</span></button>
+        <button class="nav-tab" data-tab="classmates">📋 通訊錄與簽到 <span id="badge-classmates" class="tab-badge">已簽 0</span></button>
         <button class="nav-tab" data-tab="memories">📸 時光回憶錄 <span id="badge-memories" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="restaurants">🍽️ 餐廳推薦</button>
         <button class="nav-tab" data-tab="dates">📅 日期投票</button>
@@ -117,15 +119,15 @@
 
       <!-- 1. 進度總覽 -->
       <section id="tab-overview" class="tab-panel active">
-        <!-- 專屬簽到歡迎提示卡（引導已聯絡上的同學立即簽到／更新電話地址／自建名片） -->
+        <!-- 專屬簽到歡迎提示卡 -->
         <div id="checkin-cta-banner" class="checkin-banner">
           <div class="checkin-banner-text">
-            <div class="checkin-banner-eyebrow">👋 歡迎回到信班同學會</div>
+            <div class="checkin-banner-eyebrow">👋 歡迎回到新店雙城國小・信班</div>
             <h3 id="checkin-cta-title" class="serif">已聯絡上的同學，請先花 10 秒上線簽到！</h3>
             <p id="checkin-cta-desc">確認出席意願、自行更新最新電話與地址；如果名單裡沒有你的名片，也能立刻建立一張新的喔！</p>
           </div>
           <div class="checkin-banner-actions">
-            <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到／更新我的名片</button>
+            <button id="btn-banner-checkin" class="btn btn-primary">✍️ 立即上線簽到／建立新名片</button>
             <button id="btn-banner-upload-mem" class="btn btn-outline">📸 上傳照片到回憶錄</button>
           </div>
         </div>
@@ -134,7 +136,7 @@
           <div class="hero-top">
             <div>
               <div class="hero-eyebrow">📢 籌備公告欄</div>
-              <h2 id="overview-subtitle" class="serif">目標：湊齊當年信班每一位同學，一起重溫童年時光！</h2>
+              <h2 id="overview-subtitle" class="serif">目標：全班報到完成</h2>
               <p id="overview-announcement" class="hero-announcement"></p>
             </div>
             <div class="hero-btns">
@@ -145,14 +147,10 @@
 
           <div class="progress-hero">
             <div class="progress-header">
-              <span class="progress-label">🎯 全員集結與簽到進度</span>
+              <span class="progress-label">🎯 目前簽到與聯繫統計</span>
               <span class="progress-nums">
-                <strong id="kpi-found" class="mono">0</strong> / <span id="kpi-total" class="mono">0</span> 位已歸隊簽到
-                （<span id="kpi-percent" class="mono">0%</span>）
+                目前名單已建檔 <strong id="kpi-total" class="mono">0</strong> 位（完整全班名單待畢業紀念冊上傳後持續補齊）
               </span>
-            </div>
-            <div class="progress-track">
-              <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
             </div>
             <div class="kpi-grid">
               <div class="kpi-box">
@@ -182,7 +180,7 @@
         </div>
 
         <div class="overview-grid">
-          <!-- 快速現況卡片 -->
+          <!-- 快速現況卡片（精簡版：日期＋餐廳） -->
           <div class="card">
             <div class="card-header">
               <h3 class="serif">🧭 目前籌備焦點</h3>
@@ -192,7 +190,7 @@
                 <span class="focus-icon">📅</span>
                 <div>
                   <div class="focus-label">暫定目標日期 / 最高票時段</div>
-                  <div id="focus-date" class="focus-value">尚無投票</div>
+                  <div id="focus-date" class="focus-value">2027 農曆春節初三～初五投票中</div>
                 </div>
                 <button class="btn btn-xs btn-outline" data-goto="dates">去投票</button>
               </div>
@@ -204,24 +202,6 @@
                 </div>
                 <button class="btn btn-xs btn-outline" data-goto="restaurants">看餐廳</button>
               </div>
-              <div class="focus-item">
-                <span class="focus-icon">📍</span>
-                <div>
-                  <div class="focus-label">活動預估區域</div>
-                  <div id="focus-area" class="focus-value">新北市新店區</div>
-                </div>
-              </div>
-              <div class="focus-item">
-                <span class="focus-icon">☁️</span>
-                <div>
-                  <div class="focus-label">雲端協作總表與資料夾</div>
-                  <div class="focus-links">
-                    <a id="link-sheet-direct" href="#" target="_blank" rel="noopener" class="chip-link hidden">📊 開啟 Google 試算表</a>
-                    <a id="link-drive-direct" href="#" target="_blank" rel="noopener" class="chip-link hidden">📁 開啟雲端資料夾</a>
-                    <span id="link-demo-hint" class="muted-text">連線雲端後顯示直達連結</span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -230,7 +210,7 @@
             <div class="card-header">
               <div>
                 <h3 class="serif">📸 最新時光回憶錄</h3>
-                <p class="card-sub">所有同學都歡迎上傳老照片或近況合照！</p>
+                <p class="card-sub">雙城校園風景與珍藏老照片，歡迎所有同學一起上傳！</p>
               </div>
               <div style="display:flex;gap:6px;">
                 <button class="btn btn-xs btn-secondary" data-open-upload-mem="1">📷 上傳</button>
@@ -258,8 +238,8 @@
       <section id="tab-classmates" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📋 信班同學通訊錄與自助簽到</h2>
-            <p class="panel-sub">每位同學皆可自行點選<strong>「✏️ 修改電話／地址」</strong>更新近況；若名單裡沒有你的名字，請點<strong>「➕ 建立我的新名片」</strong>！</p>
+            <h2 class="serif">📋 雙城信班同學通訊錄與自助簽到</h2>
+            <p class="panel-sub">每位同學皆可自行點選<strong>「✏️ 修改電話／地址」</strong>更新近況；若名單裡沒有你的名字，請點<strong>「➕ 建立新同學名片」</strong>！</p>
           </div>
           <div class="panel-actions">
             <button id="btn-cm-checkin" class="btn btn-sm btn-primary">✍️ 我要上線簽到</button>
@@ -271,7 +251,7 @@
         <!-- 防詐騙通話話術小抄 -->
         <div id="call-script-card" class="tip-card hidden">
           <div class="tip-title">📞 撥打老家市話「零尷尬防詐騙」開場白小抄</div>
-          <p>「您好，請問這裡是 <strong>〇〇〇</strong> 同學的家嗎？打擾了！我叫 <strong>[你的名字]</strong>，是 〇〇 以前國小信班的同學，我們幾個同學最近翻到舊通訊錄想辦同學會，想問一下 〇〇 方便聯絡嗎？您可以記下我的電話或 LINE ID，讓 〇〇 有空再主動加我就好，謝謝阿姨／叔叔！」</p>
+          <p>「您好，請問這裡是 <strong>〇〇〇</strong> 同學的家嗎？打擾了！我叫 <strong>[你的名字]</strong>，是 〇〇 以前新店雙城國小信班的同學，我們幾個同學最近翻到舊通訊錄想在 2027 過年辦同學會，想問一下 〇〇 方便聯絡嗎？您可以記下我的電話或 LINE ID，讓 〇〇 有空再主動加我就好，謝謝阿姨／叔叔！」</p>
           <div class="tip-note">💡 小技巧：聯絡上之後，直接把本網站連結與密語傳給他，請他上線按「✍️ 上線簽到」順便自己更新最新電話與地址！</div>
         </div>
 
@@ -305,8 +285,8 @@
       <section id="tab-memories" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2 class="serif">📸 信班時光回憶錄</h2>
-            <p class="panel-sub">歡迎<strong>所有同學</strong>自由上傳國小老照片、畢業旅行、聯絡簿或現在近況照！同學會現場可直接開啟「幻燈片放映」一起重溫！</p>
+            <h2 class="serif">📸 雙城信班時光回憶錄</h2>
+            <p class="panel-sub">歡迎<strong>所有同學</strong>自由上傳雙城國小老照片、畢業紀念冊、校園風景或現在近況照！同學會現場可直接開啟「幻燈片放映」一起重溫！</p>
           </div>
           <div class="panel-actions">
             <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 懷舊幻燈片播放</button>
@@ -317,7 +297,7 @@
         <!-- 全體同學共創邀請小卡 -->
         <div class="memory-invite-strip">
           <div>
-            <strong>🌟 人人都是回憶錄作者！</strong>
+            <strong>🌟 人人都是雙城回憶錄作者！</strong>
             <span>手機翻拍畢業紀念冊、抽屜裡的泛黃照片，或拍張現在的自己向老同學打招呼，點一下就能直接上傳並附上故事。</span>
           </div>
           <button class="btn btn-sm btn-secondary" data-open-upload-mem="1">＋ 我也要上傳回憶</button>
@@ -325,6 +305,7 @@
 
         <div id="memory-era-filters" class="chip-group">
           <button class="era-chip active" data-era="ALL">✨ 全部回憶</button>
+          <button class="era-chip" data-era="雙城校園">🏫 雙城校園</button>
           <button class="era-chip" data-era="國小時期">🎒 國小時期</button>
           <button class="era-chip" data-era="畢業旅行">🚌 畢業旅行</button>
           <button class="era-chip" data-era="運動會校慶">🏃 運動會校慶</button>
@@ -355,7 +336,7 @@
         <div class="panel-header">
           <div>
             <h2 class="serif">📅 同學會日期與時段投票</h2>
-            <p class="panel-sub">點選每個候選時段的「我可以」或「不方便」，系統自動統計最多人有空的黃金日期！</p>
+            <p class="panel-sub">預設為 <strong>2027 農曆大年初三、初四、初五</strong>，也歡迎點右上角「＋ 提議新日期」建議其他時間！</p>
           </div>
           <div class="panel-actions">
             <button id="btn-open-add-date" class="btn btn-sm btn-primary">＋ 提議新日期</button>
@@ -402,7 +383,6 @@
         <button class="icon-close" data-close-modal="modal-checkin">✕</button>
       </div>
       <form id="form-checkin" class="modal-body">
-        <!-- 切換：名單內認領 vs 建立新名片 -->
         <div class="segmented-control" role="tablist">
           <button type="button" id="ci-tab-existing" class="seg-btn active" data-ci-mode="existing">📋 我在名單裡（簽到並更新資料）</button>
           <button type="button" id="ci-tab-new" class="seg-btn" data-ci-mode="new">✨ 名單沒有我（建立我的新名片）</button>
@@ -412,7 +392,6 @@
           💡 舊名單裡還沒看到「<strong id="ci-hint-name"></strong>」，別擔心！直接點上方<strong>「✨ 名單沒有我（建立我的新名片）」</strong>就能加入囉！
         </div>
 
-        <!-- 既有同學選擇器 -->
         <div id="ci-existing-wrap" class="form-group">
           <label for="ci-select-classmate">請先選擇你在舊通訊錄上的名字 *</label>
           <select id="ci-select-classmate"></select>
@@ -552,12 +531,13 @@
         <div class="form-row">
           <div class="form-group">
             <label for="mem-title">照片標題 *</label>
-            <input id="mem-title" type="text" placeholder="例如：六年級畢業旅行九族合照" required />
+            <input id="mem-title" type="text" placeholder="例如：六年級畢業旅行合照" required />
           </div>
           <div class="form-group">
             <label for="mem-era">年代時期</label>
             <select id="mem-era">
-              <option value="國小時期">🎒 國小時期</option>
+              <option value="雙城校園">🏫 雙城校園</option>
+              <option value="國小時期" selected>🎒 國小時期</option>
               <option value="畢業旅行">🚌 畢業旅行</option>
               <option value="運動會校慶">🏃 運動會校慶</option>
               <option value="泛黃紀念物">📜 泛黃紀念物</option>
@@ -622,7 +602,7 @@
   <!-- 懷舊幻燈片全螢幕播放 -->
   <div id="slideshow-overlay" class="slideshow-overlay hidden">
     <div class="slideshow-topbar">
-      <div class="slideshow-title serif">🎬 信班時光回憶錄・放映中</div>
+      <div class="slideshow-title serif">🎬 雙城信班時光回憶錄・放映中</div>
       <div class="slideshow-controls">
         <button id="ss-toggle-play" class="btn btn-sm btn-light">⏸️ 暫停</button>
         <button id="ss-close" class="btn btn-sm btn-danger">✕ 結束播放</button>
@@ -697,7 +677,7 @@
     <div class="modal-backdrop" data-close-modal="modal-date"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">📅 提議同學會日期時段</h3>
+        <h3 class="serif">📅 提議同學會新日期時段</h3>
         <button class="icon-close" data-close-modal="modal-date">✕</button>
       </div>
       <form id="form-date" class="modal-body">
@@ -717,7 +697,7 @@
         </div>
         <div class="form-group">
           <label for="date-note">備註說明</label>
-          <input id="date-note" type="text" placeholder="例如：連假後週末、大家比較好安排" />
+          <input id="date-note" type="text" placeholder="例如：春節後週末、大家比較好安排" />
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-close-modal="modal-date">取消</button>
@@ -820,7 +800,7 @@
           <input id="set-title" type="text" required />
         </div>
         <div class="form-group">
-          <label for="set-subtitle">活動副標題</label>
+          <label for="set-subtitle">活動目標／副標題</label>
           <input id="set-subtitle" type="text" />
         </div>
         <div class="form-row">
@@ -829,13 +809,9 @@
             <input id="set-target-date" type="text" />
           </div>
           <div class="form-group">
-            <label for="set-area">活動地點區域</label>
-            <input id="set-area" type="text" />
+            <label for="set-line">LINE 群組邀請連結（選填）</label>
+            <input id="set-line" type="url" placeholder="https://line.me/ti/g/..." />
           </div>
-        </div>
-        <div class="form-group">
-          <label for="set-line">LINE 群組邀請連結（選填）</label>
-          <input id="set-line" type="url" placeholder="https://line.me/ti/g/..." />
         </div>
         <div class="form-group">
           <label for="set-announcement">首頁最新公告</label>
