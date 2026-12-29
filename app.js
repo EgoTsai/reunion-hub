@@ -876,7 +876,15 @@
 
     if (!savedApi) {
       $('#auth-api-notice').classList.remove('hidden');
+    } else {
+      // 已自動連線至預設雲端 API，收合技術網址欄位讓同學只需填姓名與通關密語
+      $('#api-url-group').classList.add('hidden');
+      $('#api-url-toggle-row').classList.remove('hidden');
     }
+
+    $('#btn-show-api-url').addEventListener('click', () => {
+      $('#api-url-group').classList.toggle('hidden');
+    });
 
     $('#toggle-api-help').addEventListener('click', () => {
       $('#api-help-box').classList.toggle('hidden');
@@ -951,7 +959,8 @@
     // Share invite link modal
     $('#btn-share-invite').addEventListener('click', () => {
       const baseUrl = window.location.origin + window.location.pathname;
-      const inviteUrl = state.apiUrl ? `${baseUrl}#api=${encodeURIComponent(state.apiUrl)}` : baseUrl;
+      const isCustomApi = state.apiUrl && state.apiUrl !== CFG.DEFAULT_API_URL;
+      const inviteUrl = isCustomApi ? `${baseUrl}#api=${encodeURIComponent(state.apiUrl)}` : baseUrl;
       const s = (state.data && state.data.settings) || {};
       const msg = [
         `🎒 ${s['活動標題'] || '信班小學同學會'} 線上協作基地上線啦！`,
