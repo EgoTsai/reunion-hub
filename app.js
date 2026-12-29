@@ -790,9 +790,6 @@
       } else if (state.cmFilterStatus !== 'ALL' && c.status !== state.cmFilterStatus) {
         return false;
       }
-      if (state.cmFilterStreet && !(c.address || '').includes(state.cmFilterStreet)) {
-        return false;
-      }
       if (q) {
         const hay = `${c.id} ${c.name} ${c.phone8} ${c.phone7} ${c.address} ${c.contact} ${c.owner} ${c.note}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1528,14 +1525,6 @@
       $$('#status-filters .filter-chip').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
       state.cmFilterStatus = b.dataset.status;
-      renderClassmates();
-    });
-    $('#street-filters').addEventListener('click', (e) => {
-      const b = e.target.closest('.street-chip');
-      if (!b) return;
-      $$('#street-filters .street-chip').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      state.cmFilterStreet = b.dataset.street;
       renderClassmates();
     });
 
