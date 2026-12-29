@@ -651,12 +651,17 @@ html, body {
   gap: 16px;
   flex-wrap: wrap;
 }
+.hero-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
 .hero-eyebrow {
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent);
   letter-spacing: 0.04em;
-  margin-bottom: 4px;
 }
 .hero-title-wrap { flex: 1; min-width: 220px; }
 .hero-goal-row {
@@ -882,17 +887,65 @@ html, body {
 /* Panel Header & Filters */
 .panel-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.panel-header > div:first-child { flex: 1; min-width: 240px; }
-.panel-header h2 { margin: 0 0 4px; font-size: 1.42rem; color: var(--text-strong); }
+.panel-header > div:first-child { flex: 1; min-width: 200px; }
+.panel-title-row,
+.modal-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.panel-header h2 { margin: 0; font-size: 1.42rem; color: var(--text-strong); line-height: 1.25; }
 .panel-sub { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
 .panel-sub strong { color: var(--accent); }
 .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 回上一頁／回上一步 符號按鈕 */
+.btn-back-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-warm);
+  color: var(--accent);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: var(--shadow-sm);
+}
+.btn-back-icon:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  transform: translateX(-2px);
+}
+.btn-back-icon:active {
+  transform: scale(0.95);
+}
+.btn-back-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.slideshow-back-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+}
+.slideshow-back-btn:hover {
+  background: #38BDF8;
+  border-color: #38BDF8;
+  color: #041322;
+}
 
 .tip-card {
   background: var(--secondary-soft);
@@ -1355,6 +1408,15 @@ html, body {
 
 /* Lightbox */
 .modal-lightbox-dialog { max-width: 960px; padding: 0; overflow: hidden; }
+.lightbox-back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  background: rgba(7, 12, 23, 0.78);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+}
 .lightbox-close { position: absolute; top: 12px; right: 12px; z-index: 5; }
 .lightbox-grid { display: grid; grid-template-columns: 1.35fr 1fr; min-height: 500px; max-height: 88vh; }
 .lightbox-media {
@@ -1653,6 +1715,8 @@ html, body {
   /* 舒適好按的 44px+ 觸控按鈕 */
   .btn { min-height: 42px; }
   .btn-xs { min-height: 36px; padding: 6px 11px; font-size: 0.83rem; }
+  .btn-back-icon { width: 40px; height: 40px; }
+  .btn-back-sm { width: 34px; height: 34px; }
   .filter-chip, .street-chip, .era-chip, .cat-chip {
     padding: 8px 13px;
     font-size: 0.86rem;

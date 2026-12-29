@@ -14,9 +14,18 @@
     API_URL: 'reunion_api_url',
     PASSCODE: 'reunion_passcode',
     NICKNAME: 'reunion_nickname',
+    AUTO_LOGIN: 'reunion_auto_login_v1',
     THEME: 'reunion_theme_v2',
     LIKED_MEMORIES: 'reunion_liked_memories_v1',
     DEMO_DATA: 'reunion_demo_data_v3'
+  };
+
+  const TAB_LABELS = {
+    overview: '進度總覽',
+    classmates: '通訊錄',
+    memories: '回憶錄',
+    restaurants: '餐廳推薦',
+    dates: '日期投票'
   };
 
   const state = {
@@ -27,6 +36,10 @@
     nickname: '',
     data: null,
     activeTab: 'overview',
+    navHistory: [],
+    openModals: [],
+    lastHomeBackAt: 0,
+    historyGuardArmed: false,
     cmFilterStatus: 'ALL',
     cmFilterStreet: '',
     cmSearch: '',
@@ -174,12 +187,89 @@
 
   function openModal(id) {
     const el = document.getElementById(id);
-    if (el) el.classList.remove('hidden');
+    if (!el) return;
+    el.classList.remove('hidden');
+    state.openModals = state.openModals.filter((m) => m !== id);
+    state.openModals.push(id);
   }
 
   function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
+    state.openModals = state.openModals.filter((m) => m !== id);
+  }
+
+  function updateBackButtons() {
+    const prevTab = state.navHistory.length ? state.navHistory[state.navHistory.length - 1] : 'overview';
+    const prevLabel = TAB_LABELS[prevTab] || '進度總覽';
+    $$('[data-nav-back]').forEach((btn) => {
+      btn.title = `回上一頁（${prevLabel}）`;
+      btn.setAttribute('aria-label', `回上一頁（${prevLabel}）`);
+    });
+    const ovBack = $('#btn-overview-back');
+    if (ovBack) {
+      ovBack.classList.toggle('hidden', state.navHistory.length === 0);
+    }
+  }
+
+  function armHistoryGuard() {
+    try {
+      if (!state.historyGuardArmed) {
+        window.history.replaceState({ reunionGuard: 'base' }, '');
+        window.history.pushState({ reunionGuard: 'active' }, '');
+        state.historyGuardArmed = true;
+      } else {
+        window.history.pushState({ reunionGuard: 'active' }, '');
+      }
+    } catch (_) {}
+  }
+
+  function handleNavBack(opts = {}) {
+    const fromPopstate = Boolean(opts.fromPopstate);
+
+    // 1. 若正在播放全螢幕幻燈片，先關閉幻燈片
+    const ss = $('#slideshow-overlay');
+    if (ss && !ss.classList.contains('hidden')) {
+      stopSlideshow();
+      if (fromPopstate) armHistoryGuard();
+      return;
+    }
+
+    // 2. 若有開啟的彈窗／燈箱，先關閉最上層那一個
+    if (state.openModals.length > 0) {
+      const topModal = state.openModals[state.openModals.length - 1];
+      closeModal(topModal);
+      if (fromPopstate) armHistoryGuard();
+      return;
+    }
+
+    // 3. 若站內瀏覽歷程有上一頁，返回上一頁
+    if (state.navHistory.length > 0) {
+      const prevTab = state.navHistory.pop();
+      switchTab(prevTab, { fromBack: true });
+      if (fromPopstate) armHistoryGuard();
+      return;
+    }
+
+    // 4. 若目前不在總覽頁，返回進度總覽
+    if (state.activeTab !== 'overview') {
+      switchTab('overview', { fromBack: true });
+      if (fromPopstate) armHistoryGuard();
+      return;
+    }
+
+    // 5. 已在首頁且由手機／瀏覽器返回鍵觸發：防誤觸保護（2.5 秒內連按兩次才離開）
+    if (fromPopstate) {
+      const now = Date.now();
+      if (now - state.lastHomeBackAt < 2500) {
+        state.historyGuardArmed = false;
+        window.history.back();
+      } else {
+        state.lastHomeBackAt = now;
+        armHistoryGuard();
+        toast('💡 已在首頁！2 秒內再按一次返回即可離開');
+      }
+    }
   }
 
   function parseHashApiUrl() {
@@ -640,31 +730,6 @@
       }).join('');
       mems.forEach((m) => { if (m.fileId && !state.photoCache.has(m.fileId)) loadMemoryPhoto(m.fileId); });
     }
-
-    // Tasks
-    const tasks = d.tasks || [];
-    const tasksEl = $('#tasks-list');
-    if (!tasks.length) {
-      tasksEl.innerHTML = '<div class="empty-state">目前沒有待辦事項</div>';
-    } else {
-      tasksEl.innerHTML = tasks.map((t) => {
-        const cls = t.status === '已完成' ? 'task-status-done' : t.status === '進行中' ? 'task-status-doing' : 'task-status-todo';
-        const icon = t.status === '已完成' ? '✅ ' : t.status === '進行中' ? '🔥 ' : '⬜ ';
-        return `
-          <div class="task-row ${t.status === '已完成' ? 'is-done' : ''}">
-            <button class="task-status-btn ${cls}" data-cycle-task="${esc(t.id)}" title="點擊切換狀態">${icon}${esc(t.status)}</button>
-            <div class="task-main">
-              <div class="task-phase">${esc(t.phase)}</div>
-              <div class="task-title">${esc(t.title)}</div>
-              ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
-            </div>
-            <div class="task-meta">
-              <div>👤 ${esc(t.owner || '籌備小組')}</div>
-              ${t.dueDate ? `<div class="mono">📅 ${esc(t.dueDate)}</div>` : ''}
-            </div>
-          </div>`;
-      }).join('');
-    }
   }
 
   function renderClassmates() {
@@ -1036,10 +1101,16 @@
   }
 
   // ---------- Event Binding ----------
-  function switchTab(tabId) {
+  function switchTab(tabId, opts = {}) {
+    if (!tabId) return;
+    if (!opts.fromBack && state.activeTab && state.activeTab !== tabId) {
+      state.navHistory.push(state.activeTab);
+      if (state.navHistory.length > 30) state.navHistory.shift();
+    }
     state.activeTab = tabId;
     $$('.nav-tab, .mnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
     $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
+    updateBackButtons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1073,11 +1144,18 @@
 
   function enterApp(mode) {
     state.mode = mode;
+    state.navHistory = [];
+    state.openModals = [];
     $('#auth-screen').classList.add('hidden');
     $('#app-shell').classList.remove('hidden');
+    updateBackButtons();
+    armHistoryGuard();
   }
 
   function leaveApp() {
+    try { localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '0'); } catch (_) {}
+    state.navHistory = [];
+    state.openModals = [];
     $('#app-shell').classList.add('hidden');
     $('#auth-screen').classList.remove('hidden');
   }
@@ -1146,6 +1224,7 @@
         localStorage.setItem(STORAGE_KEYS.NICKNAME, nick);
         localStorage.setItem(STORAGE_KEYS.API_URL, apiUrl);
         localStorage.setItem(STORAGE_KEYS.PASSCODE, pass);
+        localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '1');
         enterApp('live');
         toast(`🎉 歡迎回來，${nick}！`, 'success');
       } catch (err) {
@@ -1155,6 +1234,32 @@
         btn.disabled = false;
         btn.textContent = '🔓 進入協作基地';
       }
+    });
+
+    // 若之前已成功登入（非手動登出），重新打開或誤觸返回後自動保持登入，免重輸密語
+    if (resolvedApi && savedNick && savedPass && localStorage.getItem(STORAGE_KEYS.AUTO_LOGIN) !== '0') {
+      const btn = $('#btn-login');
+      btn.disabled = true;
+      btn.textContent = '⏳ 自動登入中...';
+      state.mode = 'live';
+      state.nickname = savedNick;
+      state.apiUrl = resolvedApi;
+      state.passcode = savedPass;
+      syncAll(true)
+        .then(() => {
+          localStorage.setItem(STORAGE_KEYS.AUTO_LOGIN, '1');
+          enterApp('live');
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '🔓 進入協作基地';
+        });
+    }
+
+    // 攔截手機／瀏覽器返回鍵：優先關閉彈窗或回到站內上一頁，避免誤觸直接離開網站
+    window.addEventListener('popstate', () => {
+      if ($('#app-shell').classList.contains('hidden')) return;
+      handleNavBack({ fromPopstate: true });
     });
 
     $('#btn-logout').addEventListener('click', () => leaveApp());
@@ -1259,6 +1364,12 @@
         const next = state.theme === 'dark' ? 'light' : 'dark';
         applyTheme(next);
         toast(next === 'dark' ? '🌙 已切換為「藍黑高對比」暗色系' : '☀️ 已切換為「暖色調」淡色系');
+        return;
+      }
+
+      const navBackBtn = e.target.closest('[data-nav-back]');
+      if (navBackBtn) {
+        handleNavBack();
         return;
       }
 
@@ -1550,6 +1661,8 @@
     // Slideshow controls
     $('#btn-start-slideshow').addEventListener('click', startSlideshow);
     $('#ss-close').addEventListener('click', stopSlideshow);
+    const ssBackBtn = $('#ss-back');
+    if (ssBackBtn) ssBackBtn.addEventListener('click', stopSlideshow);
     $('#ss-toggle-play').addEventListener('click', () => {
       state.slideshowPlaying = !state.slideshowPlaying;
       $('#ss-toggle-play').textContent = state.slideshowPlaying ? '⏸️ 暫停' : '▶️ 繼續播放';
@@ -1676,51 +1789,6 @@
         }, '📅 已更新你的出席投票！');
       } catch (err) {
         toast('❌ 投票失敗：' + err.message, 'error');
-      }
-    });
-
-    // Tasks
-    $('#btn-open-add-task').addEventListener('click', () => {
-      $('#form-task').reset();
-      $('#task-owner').value = state.nickname;
-      openModal('modal-task');
-    });
-
-    $('#form-task').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = {
-        phase: $('#task-phase').value,
-        title: $('#task-title').value.trim(),
-        owner: $('#task-owner').value.trim() || state.nickname,
-        dueDate: $('#task-due').value,
-        status: '未開始',
-        note: $('#task-note').value.trim()
-      };
-      try {
-        await mutate('addTask', payload, () => {
-          const id = 'T' + String(state.data.tasks.length + 1).padStart(2, '0');
-          state.data.tasks.push({ ...payload, id });
-        }, '✅ 已新增待辦事項！');
-        closeModal('modal-task');
-      } catch (err) {
-        toast('❌ 新增失敗：' + err.message, 'error');
-      }
-    });
-
-    $('#tasks-list').addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-cycle-task]');
-      if (!btn) return;
-      const id = btn.dataset.cycleTask;
-      const t = state.data.tasks.find((x) => x.id === id);
-      if (!t) return;
-      const order = ['未開始', '進行中', '已完成'];
-      const nextStatus = order[(order.indexOf(t.status) + 1) % order.length];
-      try {
-        await mutate('updateTask', { id, status: nextStatus }, () => {
-          t.status = nextStatus;
-        }, `✅ 待辦狀態已更新為「${nextStatus}」`);
-      } catch (err) {
-        toast('❌ 更新狀態失敗：' + err.message, 'error');
       }
     });
   }

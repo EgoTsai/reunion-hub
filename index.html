@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229s" />
+  <link rel="stylesheet" href="style.css?v=20261229t" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -132,7 +132,12 @@
         <div class="hero-card">
           <div class="hero-top">
             <div class="hero-title-wrap">
-              <div class="hero-eyebrow">📢 籌備公告欄</div>
+              <div class="hero-eyebrow-row">
+                <div class="hero-eyebrow">📢 籌備公告欄</div>
+                <button type="button" id="btn-overview-back" class="btn-back-icon btn-back-sm hidden" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+                </button>
+              </div>
               <div class="hero-goal-row">
                 <h2 id="overview-subtitle" class="serif">目標：全班到齊大合照</h2>
                 <span id="overview-announcement" class="hero-steps-line serif">1. 上線簽到留下資料　2. 上傳照片創造回憶　3. 準備吃大餐</span>
@@ -217,21 +222,16 @@
           </div>
         </div>
 
-        <!-- 籌備待辦清單 -->
-        <div class="card">
-          <div class="card-header">
-            <h3 class="serif">✅ 籌備進度與待辦清單</h3>
-            <button id="btn-open-add-task" class="btn btn-sm btn-primary">＋ 新增待辦</button>
-          </div>
-          <div id="tasks-list" class="tasks-list"></div>
-        </div>
       </section>
 
       <!-- 2. 同學通訊錄與簽到 -->
       <section id="tab-classmates" class="tab-panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-title-row">
             <h2 class="serif">📋 通訊錄與簽到</h2>
+            <button type="button" class="btn-back-icon" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+            </button>
           </div>
           <div class="panel-actions">
             <button id="btn-cm-checkin" class="btn btn-sm btn-primary">✍️ 上線簽到</button>
@@ -276,8 +276,11 @@
       <!-- 3. 時光回憶錄 -->
       <section id="tab-memories" class="tab-panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-title-row">
             <h2 class="serif">📸 時光回憶錄</h2>
+            <button type="button" class="btn-back-icon" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+            </button>
           </div>
           <div class="panel-actions">
             <button id="btn-start-slideshow" class="btn btn-sm btn-outline">🎬 幻燈片播放</button>
@@ -302,8 +305,11 @@
       <!-- 4. 餐廳推薦 -->
       <section id="tab-restaurants" class="tab-panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-title-row">
             <h2 class="serif">🍽️ 餐廳推薦</h2>
+            <button type="button" class="btn-back-icon" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+            </button>
           </div>
           <div class="panel-actions">
             <button id="btn-open-add-restaurant" class="btn btn-sm btn-primary">＋ 推薦餐廳</button>
@@ -315,8 +321,11 @@
       <!-- 5. 日期時間投票 -->
       <section id="tab-dates" class="tab-panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-title-row">
             <h2 class="serif">📅 日期投票</h2>
+            <button type="button" class="btn-back-icon" data-nav-back="1" title="回上一頁" aria-label="回上一頁">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+            </button>
           </div>
           <div class="panel-actions">
             <button id="btn-open-add-date" class="btn btn-sm btn-primary">＋ 提議新日期</button>
@@ -360,7 +369,12 @@
     <div class="modal-backdrop" data-close-modal="modal-checkin"></div>
     <div class="modal-dialog modal-lg-dialog">
       <div class="modal-header">
-        <h3 class="serif">✍️ 同學上線簽到・更新個人聯絡資訊</h3>
+        <div class="modal-title-row">
+          <h3 class="serif">✍️ 同學上線簽到・更新個人聯絡資訊</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-checkin" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-checkin">✕</button>
       </div>
       <form id="form-checkin" class="modal-body">
@@ -427,7 +441,12 @@
     <div class="modal-backdrop" data-close-modal="modal-classmate"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="modal-classmate-title" class="serif">修改同學名片（電話／地址／狀態）</h3>
+        <div class="modal-title-row">
+          <h3 id="modal-classmate-title" class="serif">修改同學名片（電話／地址／狀態）</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-classmate" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-classmate">✕</button>
       </div>
       <form id="form-classmate" class="modal-body">
@@ -495,7 +514,12 @@
     <div class="modal-backdrop" data-close-modal="modal-memory"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">📷 上傳回憶照片</h3>
+        <div class="modal-title-row">
+          <h3 class="serif">📷 上傳回憶照片</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-memory" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-memory">✕</button>
       </div>
       <form id="form-memory" class="modal-body">
@@ -530,6 +554,9 @@
   <div id="modal-lightbox" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-lightbox"></div>
     <div class="modal-dialog modal-lightbox-dialog">
+      <button type="button" class="btn-back-icon lightbox-back" data-close-modal="modal-lightbox" title="回上一頁" aria-label="回上一頁">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+      </button>
       <button class="icon-close lightbox-close" data-close-modal="modal-lightbox">✕</button>
       <div class="lightbox-grid">
         <div class="lightbox-media">
@@ -565,7 +592,12 @@
   <!-- 懷舊幻燈片全螢幕播放 -->
   <div id="slideshow-overlay" class="slideshow-overlay hidden">
     <div class="slideshow-topbar">
-      <div class="slideshow-title serif">🎬 雙城信班時光回憶錄・放映中</div>
+      <div class="modal-title-row">
+        <div class="slideshow-title serif">🎬 雙城信班時光回憶錄・放映中</div>
+        <button type="button" id="ss-back" class="btn-back-icon btn-back-sm slideshow-back-btn" title="回上一頁" aria-label="回上一頁">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+        </button>
+      </div>
       <div class="slideshow-controls">
         <button id="ss-toggle-play" class="btn btn-sm btn-light">⏸️ 暫停</button>
         <button id="ss-close" class="btn btn-sm btn-danger">✕ 結束播放</button>
@@ -591,7 +623,12 @@
     <div class="modal-backdrop" data-close-modal="modal-restaurant"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">🍽️ 推薦同學會餐廳</h3>
+        <div class="modal-title-row">
+          <h3 class="serif">🍽️ 推薦同學會餐廳</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-restaurant" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-restaurant">✕</button>
       </div>
       <form id="form-restaurant" class="modal-body">
@@ -616,7 +653,12 @@
     <div class="modal-backdrop" data-close-modal="modal-date"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">📅 提議同學會新日期時段</h3>
+        <div class="modal-title-row">
+          <h3 class="serif">📅 提議同學會新日期時段</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-date" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-date">✕</button>
       </div>
       <form id="form-date" class="modal-body">
@@ -646,56 +688,17 @@
     </div>
   </div>
 
-  <!-- 新增待辦 Modal -->
-  <div id="modal-task" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-backdrop" data-close-modal="modal-task"></div>
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="serif">✅ 新增籌備待辦事項</h3>
-        <button class="icon-close" data-close-modal="modal-task">✕</button>
-      </div>
-      <form id="form-task" class="modal-body">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="task-phase">籌備階段</label>
-            <select id="task-phase">
-              <option value="階段一：尋人">階段一：尋人</option>
-              <option value="階段二：定案">階段二：定案</option>
-              <option value="階段三：預訂">階段三：預訂</option>
-              <option value="階段四：活動日">階段四：活動日</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="task-due">目標日期</label>
-            <input id="task-due" type="date" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="task-title">待辦內容 *</label>
-          <input id="task-title" type="text" placeholder="例如：聯繫國小班導師確認是否能出席" required />
-        </div>
-        <div class="form-group">
-          <label for="task-owner">負責人</label>
-          <input id="task-owner" type="text" placeholder="例如：籌備小組" />
-        </div>
-        <div class="form-group">
-          <label for="task-note">備註</label>
-          <input id="task-note" type="text" placeholder="選填" />
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" data-close-modal="modal-task">取消</button>
-          <button type="submit" class="btn btn-primary">➕ 加入清單</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- 分享邀請同學 Modal -->
   <div id="modal-invite" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal="modal-invite"></div>
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 class="serif">🔗 邀請已聯絡上的同學上線簽到</h3>
+        <div class="modal-title-row">
+          <h3 class="serif">🔗 邀請已聯絡上的同學上線簽到</h3>
+          <button type="button" class="btn-back-icon btn-back-sm" data-close-modal="modal-invite" title="回上一頁" aria-label="回上一頁">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>
+          </button>
+        </div>
         <button class="icon-close" data-close-modal="modal-invite">✕</button>
       </div>
       <div class="modal-body">
@@ -711,7 +714,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229s"></script>
-  <script src="app.js?v=20261229s"></script>
+  <script src="config.js?v=20261229t"></script>
+  <script src="app.js?v=20261229t"></script>
 </body>
 </html>
