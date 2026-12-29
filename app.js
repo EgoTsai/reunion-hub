@@ -3,7 +3,7 @@
 
   const CFG = window.REUNION_CONFIG || {
     DEFAULT_API_URL: '',
-    APP_TITLE: '2027 雙城信班小學同學會｜全班動員令',
+    APP_TITLE: '雙城信班小學同學會｜2027 特別動員　目標：全班大合照',
     APP_SUBTITLE: '目標：全班大合照',
     IMAGE_MAX_DIM: 1600,
     IMAGE_QUALITY: 0.84,
@@ -182,7 +182,7 @@
       driveMemoryFolderUrl: '',
       sheetUrl: '',
       settings: {
-        '活動標題': '2027 雙城信班小學同學會｜全班動員令',
+        '活動標題': '雙城信班小學同學會｜2027 特別動員　目標：全班大合照',
         '活動副標': '目標：全班大合照',
         '目標日期暫定': '2027 農曆大年初三～初五（投票中）',
         'LINE群組連結': '',
