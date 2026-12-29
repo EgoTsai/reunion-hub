@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261229l" />
+  <link rel="stylesheet" href="style.css?v=20261229m" />
 </head>
 <body>
   <!-- LINE 內建瀏覽器偵測提醒條（自動引導切換 Safari / Chrome 外部瀏覽器） -->
@@ -48,7 +48,20 @@
 
         <div class="form-group">
           <label for="login-passcode">通關密語</label>
-          <input id="login-passcode" type="password" placeholder="請輸入通關密語" required />
+          <div class="password-wrap">
+            <input id="login-passcode" type="password" placeholder="請輸入通關密語" required />
+            <button type="button" id="btn-toggle-passcode" class="password-eye-btn" aria-label="顯示或隱藏通關密語" title="顯示明碼">
+              <svg id="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eye-icon-closed" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div id="auth-error" class="error-msg hidden"></div>
@@ -823,7 +836,7 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261229l"></script>
-  <script src="app.js?v=20261229l"></script>
+  <script src="config.js?v=20261229m"></script>
+  <script src="app.js?v=20261229m"></script>
 </body>
 </html>

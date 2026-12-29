@@ -1069,6 +1069,18 @@
     $('#login-nickname').value = savedNick;
     $('#login-passcode').value = savedPass;
 
+    const togglePassBtn = $('#btn-toggle-passcode');
+    if (togglePassBtn) {
+      togglePassBtn.addEventListener('click', () => {
+        const input = $('#login-passcode');
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        $('#eye-icon-open').classList.toggle('hidden', !showing);
+        $('#eye-icon-closed').classList.toggle('hidden', showing);
+        togglePassBtn.title = showing ? '顯示明碼' : '隱藏密語';
+      });
+    }
+
     // Live login form
     $('#auth-form').addEventListener('submit', async (e) => {
       e.preventDefault();
