@@ -21,7 +21,7 @@
   };
 
   const TAB_LABELS = {
-    overview: '進度總覽',
+    overview: '簽到本',
     classmates: '通訊錄',
     memories: '照片佈告欄',
     restaurants: '餐廳推薦',
@@ -138,6 +138,17 @@
     } catch (_) {}
   }
 
+  function formatPhoneDisplay(raw) {
+    const s = String(raw || '').trim().replace(/^'/, '');
+    if (/^9\d{8}$/.test(s)) return '0' + s;
+    return s;
+  }
+
+  function getClassmateEmail(c) {
+    const raw = String((c && (c.email || c.owner)) || '').trim();
+    return raw.includes('@') ? raw : '';
+  }
+
   function formatWeekday(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr + 'T00:00:00');
@@ -227,7 +238,7 @@
 
   function updateBackButtons() {
     const prevTab = state.navHistory.length ? state.navHistory[state.navHistory.length - 1] : 'overview';
-    const prevLabel = TAB_LABELS[prevTab] || '進度總覽';
+    const prevLabel = TAB_LABELS[prevTab] || '簽到本';
     $$('[data-nav-back]').forEach((btn) => {
       btn.title = `回上一頁（${prevLabel}）`;
       btn.setAttribute('aria-label', `回上一頁（${prevLabel}）`);
@@ -546,7 +557,7 @@
       $('#ci-status').value = '已確認出席';
       $('#ci-contact').value = '';
       $('#ci-phone8').value = '';
-      $('#ci-address').value = '';
+      $('#ci-email').value = '';
       $('#ci-note').value = '';
       $('#btn-submit-checkin').textContent = '✨ 建立我的新名片並簽到';
     } else {
@@ -562,8 +573,8 @@
     $('#ci-name').value = cm.name || '';
     $('#ci-status').value = (cm.status === '已確認出席' || cm.status === '已聯繫' || cm.status === '無法出席') ? cm.status : '已確認出席';
     $('#ci-contact').value = cm.contact || '';
-    $('#ci-phone8').value = cm.phone8 || '';
-    $('#ci-address').value = cm.address || '';
+    $('#ci-phone8').value = formatPhoneDisplay(cm.phone8);
+    $('#ci-email').value = getClassmateEmail(cm);
     $('#ci-note').value = cm.note || '';
   }
 
@@ -658,7 +669,7 @@
     if (myCard && (myCard.status === '已確認出席' || myCard.status === '已聯繫')) {
       banner.classList.add('is-checked-in');
       setText('#checkin-cta-title', `🎉 ${myCard.name} 已完成簽到（${myCard.status}）`);
-      setText('#btn-banner-checkin', '✏️ 修改我的電話／地址');
+      setText('#btn-banner-checkin', '✏️ 修改我的資料');
     } else {
       banner.classList.remove('is-checked-in');
       setText('#checkin-cta-title', '已聯絡上的同學，請先花 10 秒上線簽到！');
@@ -812,10 +823,11 @@
 
     grid.innerHTML = filtered.map((c) => {
       const isSelf = myCard && myCard.id === c.id;
-      const dialDigits = (c.phone8 || '').replace(/[^\d]/g, '');
+      const isSigned = c.status === '已聯繫' || c.status === '已確認出席' || c.status === '無法出席';
+      const phoneDisp = formatPhoneDisplay(c.phone8);
+      const dialDigits = phoneDisp.replace(/[^\d]/g, '');
+      const email = getClassmateEmail(c);
       const mapQuery = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` : '';
-      const statuses = ['未聯繫', '尋找中', '已聯繫', '已確認出席', '無法出席'];
-      const options = statuses.map((st) => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('');
 
       return `
         <article class="cm-card ${isSelf ? 'is-self' : ''}">
@@ -823,42 +835,39 @@
             <div class="cm-name-wrap">
               <span class="cm-id mono">${esc(c.id)}</span>
               <span class="cm-name">${esc(c.name)}</span>
-              ${isSelf ? `<span class="cm-self-tag">⭐ 這是我</span>` : ''}
+              ${isSigned ? `<span class="cm-signed-tag">✅ 已簽到</span>` : ''}
+              ${isSelf ? `<span class="cm-self-tag">⭐ 我</span>` : ''}
             </div>
-            <select class="status-select st-${esc(c.status)}" data-quick-status="${esc(c.id)}" aria-label="變更聯絡狀態">
-              ${options}
-            </select>
+            <button type="button" class="btn btn-xs ${isSelf ? 'btn-primary' : 'btn-outline'}" data-edit-cm="${esc(c.id)}">✏️ 修改</button>
           </div>
           <div class="cm-info">
             ${c.contact ? `
             <div class="cm-row">
-              <span class="cm-row-icon">📱</span>
-              <div><strong>${esc(c.contact)}</strong> <button class="link-btn" data-copy="${esc(c.contact)}">複製</button></div>
+              <span class="cm-row-icon">💬</span>
+              <div><strong>LINE：${esc(c.contact)}</strong> <button class="link-btn" data-copy="${esc(c.contact)}">複製</button></div>
             </div>` : ''}
+            ${phoneDisp ? `
             <div class="cm-row">
               <span class="cm-row-icon">📞</span>
               <div>
-                ${c.phone8
-                  ? `<a class="phone-link mono" href="tel:${esc(dialDigits)}">${esc(c.phone8)}</a> <button class="link-btn" data-copy="${esc(c.phone8)}">複製</button>${c.phone7 ? `<span class="muted-text">（原 ${esc(c.phone7)}）</span>` : ''}`
-                  : `<span class="muted-text">尚未填寫電話（可點下方自行補上）</span>`}
+                <a class="phone-link mono" href="tel:${esc(dialDigits)}">${esc(phoneDisp)}</a> <button class="link-btn" data-copy="${esc(phoneDisp)}">複製</button>
               </div>
-            </div>
+            </div>` : ''}
+            ${email ? `
+            <div class="cm-row">
+              <span class="cm-row-icon">✉️</span>
+              <div>
+                <a class="map-link" href="mailto:${esc(email)}">${esc(email)}</a> <button class="link-btn" data-copy="${esc(email)}">複製</button>
+              </div>
+            </div>` : ''}
+            ${c.address ? `
             <div class="cm-row">
               <span class="cm-row-icon">📍</span>
               <div>
-                ${c.address
-                  ? `<a class="map-link" href="${esc(mapQuery)}" target="_blank" rel="noopener">${esc(c.address)} ↗</a>`
-                  : `<span class="muted-text">尚未填寫地址（可點下方自行補上）</span>`}
+                <a class="map-link" href="${esc(mapQuery)}" target="_blank" rel="noopener">${esc(c.address)} ↗</a>
               </div>
-            </div>
+            </div>` : ''}
             ${c.note ? `<div class="cm-note">📝 ${esc(c.note)}</div>` : ''}
-          </div>
-          <div class="cm-footer">
-            <span class="cm-owner">${c.owner ? `🙋 聯繫負責：<strong>${esc(c.owner)}</strong>` : (c.updatedBy ? `更新：${esc(c.updatedBy)}` : '尚未有人認領')}</span>
-            <div class="cm-actions">
-              ${!isSelf && c.owner !== state.nickname && (c.status === '未聯繫' || c.status === '尋找中') ? `<button class="btn btn-xs btn-outline" data-claim-cm="${esc(c.id)}">🙋 我來聯繫</button>` : ''}
-              <button class="btn btn-xs ${isSelf ? 'btn-primary' : 'btn-outline'}" data-edit-cm="${esc(c.id)}">✏️ 修改電話／地址</button>
-            </div>
           </div>
         </article>`;
     }).join('');
@@ -1424,23 +1433,24 @@
       const name = $('#ci-name').value.trim();
       const status = $('#ci-status').value;
       const contact = $('#ci-contact').value.trim();
-      const phone8 = $('#ci-phone8').value.trim();
-      const address = $('#ci-address').value.trim();
+      const phoneRaw = $('#ci-phone8').value.trim();
+      const phone8 = /^0\d+/.test(phoneRaw) ? `'${phoneRaw}` : phoneRaw;
+      const email = $('#ci-email').value.trim();
       const note = $('#ci-note').value.trim();
 
       try {
         if (state.checkinMode === 'existing') {
           const id = $('#ci-select-classmate').value;
-          const payload = { id, name, status, contact, phone8, address, note, updatedBy: name || state.nickname };
+          const payload = { id, name, status, contact, phone8, owner: email, note, updatedBy: name || state.nickname };
           await mutate('updateClassmate', payload, () => {
             const c = state.data.classmates.find((x) => x.id === id);
-            if (c) Object.assign(c, payload, { updatedAt: formatNow() });
+            if (c) Object.assign(c, payload, { phone8: phoneRaw, updatedAt: formatNow() });
           }, `🎉 ${name} 上線簽到成功！聯絡資料已同步更新`);
         } else {
-          const payload = { name, status, contact, phone8, phone7: '', address, owner: name, note, updatedBy: name || state.nickname };
+          const payload = { name, status, contact, phone8, phone7: '', address: '', owner: email, note, updatedBy: name || state.nickname };
           await mutate('addClassmate', payload, () => {
             const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
-            state.data.classmates.push({ ...payload, id: nextId, updatedAt: formatNow() });
+            state.data.classmates.push({ ...payload, phone8: phoneRaw, id: nextId, updatedAt: formatNow() });
           }, `✨ 已建立「${name}」的新名片並完成簽到！`);
         }
 
@@ -1524,7 +1534,6 @@
     });
 
     // Classmates filters & actions
-    $('#btn-toggle-script').addEventListener('click', () => $('#call-script-card').classList.toggle('hidden'));
     $('#classmate-search').addEventListener('input', (e) => { state.cmSearch = e.target.value; renderClassmates(); });
     $('#status-filters').addEventListener('click', (e) => {
       const b = e.target.closest('.filter-chip');
@@ -1535,86 +1544,47 @@
       renderClassmates();
     });
 
-    $('#classmates-grid').addEventListener('change', async (e) => {
-      const sel = e.target.closest('[data-quick-status]');
-      if (!sel) return;
-      const id = sel.dataset.quickStatus;
-      const status = sel.value;
-      try {
-        await mutate(
-          'updateClassmate',
-          { id, status, updatedBy: state.nickname },
-          () => {
-            const c = state.data.classmates.find((x) => x.id === id);
-            if (c) { c.status = status; c.updatedBy = state.nickname; c.updatedAt = formatNow(); }
-          },
-          `✅ 已更新狀態為「${status}」`
-        );
-      } catch (err) {
-        toast('❌ 更新失敗：' + err.message, 'error');
-        renderClassmates();
-      }
-    });
-
-    $('#classmates-grid').addEventListener('click', async (e) => {
-      const claimBtn = e.target.closest('[data-claim-cm]');
-      if (claimBtn) {
-        const id = claimBtn.dataset.claimCm;
-        try {
-          await mutate(
-            'updateClassmate',
-            { id, owner: state.nickname, updatedBy: state.nickname },
-            () => {
-              const c = state.data.classmates.find((x) => x.id === id);
-              if (c) { c.owner = state.nickname; c.updatedBy = state.nickname; }
-            },
-            `🙋 已由「${state.nickname}」認領聯繫！`
-          );
-        } catch (err) {
-          toast('❌ 認領失敗：' + err.message, 'error');
-        }
-        return;
-      }
-
+    $('#classmates-grid').addEventListener('click', (e) => {
       const editBtn = e.target.closest('[data-edit-cm]');
-      if (editBtn) {
-        const c = state.data.classmates.find((x) => x.id === editBtn.dataset.editCm);
-        if (!c) return;
-        $('#modal-classmate-title').textContent = `✏️ 修改名片：${c.name}`;
-        $('#cm-id').value = c.id;
-        $('#cm-name').value = c.name;
-        $('#cm-status').value = c.status;
-        $('#cm-phone8').value = c.phone8;
-        $('#cm-phone7').value = c.phone7;
-        $('#cm-address').value = c.address;
-        $('#cm-contact').value = c.contact;
-        $('#cm-owner').value = c.owner;
-        $('#cm-note').value = c.note;
-        openModal('modal-classmate');
-      }
+      if (!editBtn) return;
+      const c = state.data.classmates.find((x) => x.id === editBtn.dataset.editCm);
+      if (!c) return;
+      $('#modal-classmate-title').textContent = `✏️ 修改：${c.name}`;
+      $('#cm-id').value = c.id;
+      $('#cm-name').value = c.name;
+      $('#cm-contact').value = c.contact || '';
+      $('#cm-phone8').value = formatPhoneDisplay(c.phone8);
+      $('#cm-email').value = getClassmateEmail(c);
+      $('#cm-note').value = c.note || '';
+      openModal('modal-classmate');
     });
 
     $('#btn-open-add-classmate').addEventListener('click', () => {
       $('#modal-classmate-title').textContent = '➕ 建立新同學名片';
       $('#form-classmate').reset();
       $('#cm-id').value = '';
-      $('#cm-status').value = '已聯繫';
-      $('#cm-owner').value = state.nickname;
       openModal('modal-classmate');
     });
 
     $('#form-classmate').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = $('#cm-id').value.trim();
+      const existing = id ? (state.data.classmates || []).find((x) => x.id === id) : null;
+      const contact = $('#cm-contact').value.trim();
+      const phoneRaw = $('#cm-phone8').value.trim();
+      const phone8 = /^0\d+/.test(phoneRaw) ? `'${phoneRaw}` : phoneRaw;
+      const email = $('#cm-email').value.trim();
+      const nextStatus = existing
+        ? ((existing.status === '未聯繫' || existing.status === '尋找中') && contact ? '已聯繫' : existing.status)
+        : '已聯繫';
+
       const payload = {
         id,
         name: $('#cm-name').value.trim(),
-        status: $('#cm-status').value,
-        phone8: $('#cm-phone8').value.trim(),
-        phone7: $('#cm-phone7').value.trim(),
-        address: $('#cm-address').value.trim(),
-        contact: $('#cm-contact').value.trim(),
-        owner: $('#cm-owner').value.trim(),
+        status: nextStatus,
+        phone8,
+        contact,
+        owner: email,
         note: $('#cm-note').value.trim(),
         updatedBy: state.nickname
       };
@@ -1622,12 +1592,12 @@
         if (id) {
           await mutate('updateClassmate', payload, () => {
             const c = state.data.classmates.find((x) => x.id === id);
-            if (c) Object.assign(c, payload, { updatedAt: formatNow() });
-          }, '💾 已儲存最新電話／地址與名片資料');
+            if (c) Object.assign(c, payload, { phone8: phoneRaw, updatedAt: formatNow() });
+          }, '💾 已儲存修改！');
         } else {
-          await mutate('addClassmate', payload, () => {
+          await mutate('addClassmate', { ...payload, phone7: '', address: '' }, () => {
             const nextId = 'C' + String(state.data.classmates.length + 1).padStart(2, '0');
-            state.data.classmates.push({ ...payload, id: nextId, updatedAt: formatNow() });
+            state.data.classmates.push({ ...payload, phone8: phoneRaw, phone7: '', address: '', id: nextId, updatedAt: formatNow() });
           }, '🎉 已建立新同學名片！');
         }
         closeModal('modal-classmate');

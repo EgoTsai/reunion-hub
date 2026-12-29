@@ -592,6 +592,173 @@ html, body {
 .tab-panel.active { display: block; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
+/* ==========================================================================
+   30 年前台灣國小懷舊五大空間主題背景
+   - 簽到本：國小實木課桌桌面 (wood-desk-bg.jpg)
+   - 通訊錄：泛黃牛皮紙橫線筆記本 (notebook-paper-bg.jpg)
+   - 照片佈告欄：木框軟木塞佈告欄 (cork-bg.jpg)
+   - 餐廳推薦：懷舊餐館格紋桌布 (gingham-table-bg.jpg)
+   - 日期投票：傳統春節老掛曆紙板 (calendar-paper-bg.jpg)
+   ========================================================================== */
+
+/* 1. 簽到本：90 年代實木課桌桌面 */
+.retro-desk-board {
+  position: relative;
+  padding: 22px 22px 6px;
+  border-radius: 12px;
+  border: 12px solid #7C4F28;
+  border-top-color: #9A673B;
+  border-left-color: #8B5B30;
+  border-right-color: #623D1D;
+  border-bottom-color: #523115;
+  background-image:
+    radial-gradient(ellipse at 50% 25%, rgba(255, 246, 224, 0.08) 0%, rgba(45, 22, 6, 0.28) 100%),
+    url('assets/wood-desk-bg.jpg');
+  background-size: cover, 420px 420px;
+  background-repeat: no-repeat, repeat;
+  box-shadow:
+    inset 0 5px 18px rgba(36, 17, 4, 0.50),
+    0 12px 30px rgba(0, 0, 0, 0.34);
+}
+[data-theme="dark"] .retro-desk-board {
+  background-image:
+    linear-gradient(180deg, rgba(18, 12, 8, 0.34) 0%, rgba(14, 9, 6, 0.44) 100%),
+    url('assets/wood-desk-bg.jpg');
+}
+.retro-desk-board .checkin-banner,
+.retro-desk-board .hero-card,
+.retro-desk-board .card {
+  box-shadow: 0 8px 22px rgba(24, 11, 3, 0.34);
+}
+[data-theme="dark"] .retro-desk-board .checkin-banner {
+  background: linear-gradient(135deg, rgba(13, 27, 50, 0.94) 0%, rgba(18, 37, 64, 0.94) 100%);
+}
+[data-theme="dark"] .retro-desk-board .checkin-banner.is-checked-in {
+  background: linear-gradient(135deg, rgba(11, 35, 34, 0.94) 0%, rgba(14, 30, 50, 0.94) 100%);
+}
+
+/* 2. 通訊錄：30 年前泛黃橫線通訊錄活頁本 */
+.retro-notebook-board {
+  position: relative;
+  padding: 24px 22px 26px 46px;
+  border-radius: 6px 12px 12px 6px;
+  border: 9px solid #6E472B;
+  border-left: 22px solid #592B20;
+  background-image:
+    linear-gradient(90deg, transparent 0, transparent 22px, rgba(185, 62, 54, 0.48) 22px, rgba(185, 62, 54, 0.48) 24px, transparent 24px, transparent 27px, rgba(185, 62, 54, 0.30) 27px, rgba(185, 62, 54, 0.30) 28.5px, transparent 28.5px),
+    radial-gradient(ellipse at 50% 40%, rgba(255, 250, 236, 0.14) 0%, rgba(86, 58, 26, 0.18) 100%),
+    url('assets/notebook-paper-bg.jpg');
+  background-size: 100% 100%, cover, 384px 384px;
+  background-repeat: no-repeat, no-repeat, repeat;
+  box-shadow:
+    inset 10px 0 18px rgba(56, 28, 12, 0.28),
+    inset 0 3px 12px rgba(56, 36, 14, 0.22),
+    0 12px 30px rgba(0, 0, 0, 0.34);
+}
+[data-theme="dark"] .retro-notebook-board {
+  background-image:
+    linear-gradient(90deg, transparent 0, transparent 22px, rgba(215, 86, 76, 0.42) 22px, rgba(215, 86, 76, 0.42) 24px, transparent 24px, transparent 27px, rgba(215, 86, 76, 0.26) 27px, rgba(215, 86, 76, 0.26) 28.5px, transparent 28.5px),
+    linear-gradient(180deg, rgba(40, 30, 18, 0.32) 0%, rgba(30, 22, 14, 0.38) 100%),
+    url('assets/notebook-paper-bg.jpg');
+}
+.retro-notebook-board::before {
+  content: '';
+  position: absolute;
+  top: 28px;
+  bottom: 28px;
+  left: -16px;
+  width: 10px;
+  background-image: radial-gradient(circle, #D8C4A0 0, #B29468 45%, #3B1B14 60%, transparent 66%);
+  background-size: 10px 58px;
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+.retro-notebook-board .cm-card {
+  box-shadow: 0 6px 18px rgba(42, 24, 8, 0.24);
+}
+
+/* 4. 餐廳推薦：90 年代懷舊餐館溫潤棉麻格紋桌布＋原木餐桌沿 */
+.retro-tablecloth-board {
+  position: relative;
+  padding: 26px 24px 28px;
+  border-radius: 12px;
+  border: 12px solid #5F341D;
+  border-top-color: #7B4729;
+  border-left-color: #6E3E23;
+  border-right-color: #492614;
+  border-bottom-color: #3D1F10;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 245, 232, 0.08) 0%, rgba(44, 16, 10, 0.32) 100%),
+    url('assets/gingham-table-bg.jpg');
+  background-size: cover, 160px 160px;
+  background-repeat: no-repeat, repeat;
+  box-shadow:
+    inset 0 6px 20px rgba(34, 12, 6, 0.52),
+    0 14px 32px rgba(0, 0, 0, 0.36);
+}
+[data-theme="dark"] .retro-tablecloth-board {
+  background-image:
+    linear-gradient(180deg, rgba(26, 10, 8, 0.32) 0%, rgba(20, 8, 8, 0.42) 100%),
+    url('assets/gingham-table-bg.jpg');
+}
+.retro-tablecloth-board .rest-card {
+  box-shadow: 0 10px 26px rgba(28, 10, 6, 0.38);
+}
+
+/* 5. 日期投票：30 年前台灣傳統春節老掛曆紙板 */
+.retro-calendar-board {
+  position: relative;
+  padding: 0 22px 26px;
+  border-radius: 10px;
+  border: 9px solid #8E5E36;
+  border-top: none;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 250, 238, 0.14) 0%, rgba(110, 74, 34, 0.18) 100%),
+    url('assets/calendar-paper-bg.jpg');
+  background-size: cover, 384px 384px;
+  background-repeat: no-repeat, repeat;
+  box-shadow:
+    inset 0 4px 14px rgba(82, 46, 18, 0.24),
+    0 14px 32px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+[data-theme="dark"] .retro-calendar-board {
+  background-image:
+    linear-gradient(180deg, rgba(36, 26, 16, 0.32) 0%, rgba(28, 20, 14, 0.38) 100%),
+    url('assets/calendar-paper-bg.jpg');
+}
+.retro-cal-bar {
+  margin: 0 -22px 22px;
+  padding: 12px 24px;
+  background: linear-gradient(180deg, #A92525 0%, #861B1B 65%, #6B1313 100%);
+  border-bottom: 3px solid #D9A94E;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 4px 12px rgba(42, 10, 10, 0.42);
+}
+.retro-cal-label {
+  color: #FEF3C7;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.retro-cal-ring {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 38% 35%, #2B1710 0%, #170C08 55%, #000000 100%);
+  border: 3px solid #E5C170;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.retro-calendar-board .date-card {
+  box-shadow: 0 8px 22px rgba(46, 22, 8, 0.28);
+}
+
 .demo-banner {
   background: var(--secondary-soft);
   border: 1.5px solid var(--secondary);
@@ -1265,6 +1432,18 @@ html, body {
   color: var(--accent-text);
   background: var(--accent);
   padding: 2px 8px;
+  border-radius: 999px;
+}
+.cm-signed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--sage-text);
+  background: var(--sage-soft);
+  border: 1px solid var(--sage);
+  padding: 1px 8px;
   border-radius: 999px;
 }
 .cm-card-head {
@@ -2109,6 +2288,13 @@ html, body {
     padding: 26px 16px 26px;
     border-width: 10px;
   }
+  .retro-desk-board { padding: 14px 12px 4px; border-width: 8px; }
+  .retro-notebook-board { padding: 16px 12px 18px 28px; border-width: 7px; border-left-width: 16px; }
+  .retro-notebook-board::before { left: -12px; }
+  .retro-tablecloth-board { padding: 16px 12px 18px; border-width: 8px; }
+  .retro-calendar-board { padding: 0 12px 18px; border-width: 7px; border-top: none; }
+  .retro-cal-bar { margin: 0 -12px 16px; padding: 10px 14px; }
+  .retro-cal-label { font-size: 0.86rem; }
   .polaroid-card { padding: 11px 11px 13px; }
   .polaroid-card:nth-child(odd) { transform: rotate(-0.9deg); }
   .polaroid-card:nth-child(even) { transform: rotate(0.9deg); }
